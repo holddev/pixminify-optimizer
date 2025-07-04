@@ -13,10 +13,24 @@
   box-sizing: border-box;
 }
 
-.dark{
+html,
+body,
+#roo {
+  min-width: 100%;
+  min-height: 100%;
+}
+
+
+/*esto solucioina la parte del form de PROXYMINIFY*/
+.pskey35_formUploadImage {
+  padding: 2em;
+  overflow: hidden
+}
+
+.dark {
   background-color: #212121;
 }
 
-.light{
+.light {
   background-color: #f6f6f6;
 }
