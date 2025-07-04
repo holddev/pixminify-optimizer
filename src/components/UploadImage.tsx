@@ -92,7 +92,10 @@ export const UploadImage = () => {
 
   return (
     <main className="mb-12 w-full">
-      <form className="text-light-text_primary dark:text-dark-text_primary pt-20 px-5 md:px-10 " >
+      <form className="text-light-text_primary dark:text-dark-text_primary pt-20 px-5 md:px-10 
+      
+      pskey35_formUploadImage
+      " >
         <div
           className={`relative w-full h-[250px] md:h-[40vh] p-8 border-dashed border-[3px] rounded-3xl md:rounded-full 
         text-center cursor-pointer flex items-center justify-center transition-colors duration-500
