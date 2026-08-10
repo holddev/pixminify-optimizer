@@ -1,0 +1,198 @@
+---
+
+---
+
+<div id="cube-canvas-wrapper" class="absolute inset-0">
+  <!-- Ambient glow behind cube -->
+  <div
+    class="absolute inset-0 rounded-full bg-emerald-main/5 blur-3xl scale-50 animate-pulse-neon pointer-events-none"
+  >
+  </div>
+
+  <canvas
+    id="cube-canvas"
+    class="absolute inset-0 w-full h-full"
+    aria-hidden="true"></canvas>
+</div>
+
+<style>
+  #cube-canvas-wrapper {
+    -webkit-mask-image: radial-gradient(
+      ellipse at center,
+      black 40%,
+      transparent 72%
+    );
+    mask-image: radial-gradient(ellipse at center, black 40%, transparent 72%);
+  }
+</style>
+
+<script>
+  import { gsap, ScrollTrigger } from "../../lib/gsap";
+
+  // ── Configuration ──
+  const FRAME_COUNT = 120;
+  const FRAME_PATH = "/img/cube/cube-";
+  const FRAME_EXT = ".webp";
+  const CHUNK_SIZE = 30;
+
+  // ── State ──
+  let currentFrame = 0;
+  const images: HTMLImageElement[] = [];
+  let canvas: HTMLCanvasElement | null = null;
+  let ctx: CanvasRenderingContext2D | null = null;
+
+  function padFrame(n: number): string {
+    return String(n).padStart(3, "0");
+  }
+
+  function frameUrl(index: number): string {
+    return `${FRAME_PATH}${padFrame(index + 1)}${FRAME_EXT}`;
+  }
+
+  function loadImage(src: string): Promise<HTMLImageElement> {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  /**
+   * Draw the current frame on the canvas using "contain" fitting.
+   */
+  function renderFrame(): void {
+    if (!canvas || !ctx || !images[currentFrame]) return;
+
+    const img = images[currentFrame];
+    const cw = canvas.width;
+    const ch = canvas.height;
+
+    ctx.clearRect(0, 0, cw, ch);
+
+    const imgRatio = img.naturalWidth / img.naturalHeight;
+    const canvasRatio = cw / ch;
+
+    let drawW: number, drawH: number, dx: number, dy: number;
+
+    if (imgRatio > canvasRatio) {
+      drawW = cw;
+      drawH = cw / imgRatio;
+      dx = 0;
+      dy = (ch - drawH) / 2;
+    } else {
+      drawH = ch;
+      drawW = ch * imgRatio;
+      dx = (cw - drawW) / 2;
+      dy = 0;
+    }
+
+    ctx.drawImage(img, dx, dy, drawW, drawH);
+  }
+
+  /**
+   * Resize the canvas to match its CSS container size (retina-aware).
+   */
+  function resizeCanvas(): void {
+    if (!canvas) return;
+    const wrapper = canvas.parentElement;
+    if (!wrapper) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = wrapper.getBoundingClientRect();
+
+    canvas.width = Math.floor(rect.width * dpr);
+    canvas.height = Math.floor(rect.height * dpr);
+    canvas.style.width = `${rect.width}px`;
+    canvas.style.height = `${rect.height}px`;
+
+    renderFrame();
+  }
+
+  /**
+   * Preload a chunk of frames  
+   */
+  async function loadChunk(start: number, end: number): Promise<void> {
+    const promises = [];
+    for (let i = start; i < end && i < FRAME_COUNT; i++) {
+      promises.push(
+        loadImage(frameUrl(i)).then((img) => {
+          images[i] = img;
+        }),
+      );
+    }
+    await Promise.all(promises);
+  }
+
+  /**
+   * Setup GSAP ScrollTrigger for the cube animation
+   */
+  function setupScrollTrigger(): void {
+    const scrollWrapper = document.getElementById("cube-scroll-wrapper");
+
+    if (scrollWrapper) {
+      gsap.to(
+        { frame: 0 },
+        {
+          frame: FRAME_COUNT - 1,
+          snap: "frame",
+          ease: "none",
+          scrollTrigger: {
+            trigger: scrollWrapper,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 0.8,
+            invalidateOnRefresh: true,
+          },
+          onUpdate: function () {
+            //// @ts-expect-error — GSAP target typing
+            currentFrame = Math.round(this.targets()[0].frame);
+            renderFrame();
+          },
+        },
+      );
+    }
+  }
+
+  /**
+   * Initialize everything once DOM is ready.
+   */
+  async function init(): Promise<void> {
+    canvas = document.getElementById("cube-canvas") as HTMLCanvasElement | null;
+    if (!canvas) return;
+
+    ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    // ── Preload first frame immediately ──
+    const firstImage = await loadImage(frameUrl(0));
+    images[0] = firstImage;
+    resizeCanvas();
+    renderFrame();
+
+    setupScrollTrigger();
+
+    // Preload all chunks of frames
+    await loadChunk(0, CHUNK_SIZE);
+    await loadChunk(CHUNK_SIZE, CHUNK_SIZE * 2);
+    await loadChunk(CHUNK_SIZE * 2, CHUNK_SIZE * 3);
+    await loadChunk(CHUNK_SIZE * 3, FRAME_COUNT);
+
+    // ── Resize handler ──
+    let resizeTimeout: ReturnType<typeof setTimeout>;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(() => {
+        resizeCanvas();
+        ScrollTrigger.refresh();
+      }, 150);
+    });
+  }
+
+  // Start on DOM ready
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+</script>
