@@ -1,0 +1,53 @@
+---
+import Badge from "../ui/Badge.astro";
+import CyberButton from "../ui/CyberButton.astro";
+import { MouseIcon, ZapIcon } from "@lucide/astro";
+---
+
+<div
+  id="hero-section"
+  class="min-h-[60vh] lg:min-h-screen flex items-center py-12 lg:py-4"
+>
+  <div class="flex flex-col gap-6 w-full">
+    <!-- Badges -->
+    <div class="flex flex-wrap gap-3">
+      <Badge>⚡ Latencia 0ms</Badge>
+      <Badge>🔒 Privacidad 100% en tu Dispositivo</Badge>
+    </div>
+
+    <!-- Titular Principal -->
+    <h1
+      class="font-display font-extrabold text-4xl sm:text-5xl xl:text-6xl leading-[1.05] tracking-tight"
+    >
+      <span class="text-gradient-emerald">SUITE DE IMÁGENES</span>
+      <br />
+      <span class="text-text-primary">CON IA LOCAL</span>
+      <br />
+    </h1>
+
+    <!-- Subtítulo -->
+    <p class="text-text-secondary max-w-lg leading-relaxed">
+      Comprime, convierte y mejora imágenes al instante en tu navegador.
+      <span class="text-mint-neon font-medium"> Sin servidores externos. </span>
+      Potenciado por WebAssembly e Inteligencia Artificial en tu dispositivo.
+    </p>
+
+    <!-- Botones de Acción (CTAs) -->
+    <div class="flex flex-wrap gap-4 mt-2">
+      <CyberButton href="#dropzone-content" variant="primary">
+        <ZapIcon class="size-4.5" />
+        <span>Comenzar a Optimizar</span>
+      </CyberButton>
+      <CyberButton href="#features-section" variant="outline">
+        <span>Explorar Funciones</span>
+      </CyberButton>
+    </div>
+
+    <div
+      class="hidden lg:flex items-center gap-2 mt-8 text-text-muted text-sm animate-float"
+    >
+      <span>Desliza para explorar</span>
+      <MouseIcon class="size-4" />
+    </div>
+  </div>
+</div>
