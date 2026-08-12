@@ -1,5 +1,6 @@
 import { XIcon } from "lucide-preact";
-import { formatBytes, removeImage, type UploadedImage } from "../../lib/imageStore";
+import { removeImage, type UploadedImage } from "../../lib/imageStore";
+import { formatBytes } from "../../lib/utils";
 
 interface ThumbnailProps {
   image: UploadedImage;
@@ -7,7 +8,7 @@ interface ThumbnailProps {
 
 export function Thumbnail({ image }: ThumbnailProps) {
   return (
-    <div key={image.id} class="group relative aspect-square rounded-xl overflow-hidden shadow-md shadow-teal-cyan/10 bg-obsidian-light  hover:shadow-teal-cyan/30 hover:shadow-teal-cyan/5 transition-all duration-300">
+    <div key={image.id} class="group relative aspect-square rounded-xl overflow-hidden shadow-md shadow-teal-cyan/10 bg-obsidian-light  hover:shadow-teal-cyan/30 transition-all duration-300">
 
       <img
         src={image.previewUrl}
@@ -17,7 +18,7 @@ export function Thumbnail({ image }: ThumbnailProps) {
         class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
       />
 
-      <div class="absolute inset-0 bg-gradient-to-t from-obsidian-dark/95 via-obsidian-dark/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-1.5">
+      <div class="absolute inset-0 bg-linear-to-t from-obsidian-dark/95 via-obsidian-dark/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-1.5">
 
         <div class="flex-1 min-w-0 flex flex-col justify-end ">
           <p
