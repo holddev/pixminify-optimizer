@@ -8,10 +8,10 @@ interface ThumbnailProps {
 
 export function Thumbnail({ image }: ThumbnailProps) {
   return (
-    <div key={image.id} class="group relative aspect-square rounded-xl overflow-hidden shadow-md shadow-teal-cyan/10 bg-obsidian-light  hover:shadow-teal-cyan/30 transition-all duration-300">
+    <div key={image.id} class="group relative aspect-square rounded-xl overflow-hidden shadow-md shadow-teal-cyan/10 bg-obsidian-light hover:shadow-teal-cyan/30 transition-all duration-300 content-visibility-auto">
 
       <img
-        src={image.previewUrl}
+        src={image.thumbnailUrl || image.previewUrl}
         alt={image.name}
         loading="lazy"
         decoding="async"
