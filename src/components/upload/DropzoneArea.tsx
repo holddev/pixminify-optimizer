@@ -1,5 +1,5 @@
 import { useRef, useState } from "preact/hooks";
-import { CloudUploadIcon, UploadIcon } from "lucide-preact";
+import { CloudUploadIcon, ImagePlusIcon } from "lucide-preact";
 import { cn } from "../../lib/utils";
 
 const ACCEPTED_MIME_TYPES =
@@ -99,7 +99,7 @@ export function DropzoneArea({ onFilesSelected }: DropzoneAreaProps) {
               {isDragging ? (
                 <CloudUploadIcon class="size-9 text-mint-neon" />
               ) : (
-                <UploadIcon class="size-9 text-mint-neon" />
+                <ImagePlusIcon class="size-9 text-mint-neon" />
               )}
             </div>
           </div>
