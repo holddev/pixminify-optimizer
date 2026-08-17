@@ -1,9 +1,3 @@
-/**
- * src/codecs/avif.ts
- * ─────────────────────────────────────────────────────────────────
- * AVIF Encoder and Decoder using @jsquash/avif.
- * ─────────────────────────────────────────────────────────────────
- */
 import { encode as encodeAvif, decode as decodeAvif } from "@jsquash/avif";
 
 export interface AvifEncodeOptions {
@@ -47,5 +41,9 @@ export async function encodeAvifImage(
 }
 
 export async function decodeAvifBuffer(buffer: ArrayBuffer): Promise<ImageData> {
-  return await decodeAvif(buffer);
+  const result = await decodeAvif(buffer);
+  if (!result) {
+    throw new Error("No se pudo decodificar la imagen AVIF.");
+  }
+  return result;
 }

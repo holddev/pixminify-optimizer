@@ -1,9 +1,3 @@
-/**
- * src/codecs/webp.ts
- * ─────────────────────────────────────────────────────────────────
- * WebP Encoder and Decoder using @jsquash/webp.
- * ─────────────────────────────────────────────────────────────────
- */
 import { encode as encodeWebp, decode as decodeWebp } from "@jsquash/webp";
 
 export interface WebpEncodeOptions {

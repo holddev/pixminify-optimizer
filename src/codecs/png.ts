@@ -1,9 +1,3 @@
-/**
- * src/codecs/png.ts
- * ─────────────────────────────────────────────────────────────────
- * PNG & OxiPNG Encoders and Decoder using @jsquash/png & @jsquash/oxipng.
- * ─────────────────────────────────────────────────────────────────
- */
 import { encode as encodePng, decode as decodePng } from "@jsquash/png";
 import { optimise as optimiseOxipng } from "@jsquash/oxipng";
 

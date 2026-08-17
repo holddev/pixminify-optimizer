@@ -1,9 +1,3 @@
-/**
- * src/codecs/jpeg.ts
- * ─────────────────────────────────────────────────────────────────
- * JPEG Encoder and Decoder using @jsquash/jpeg.
- * ─────────────────────────────────────────────────────────────────
- */
 import { encode as encodeJpeg, decode as decodeJpeg } from "@jsquash/jpeg";
 
 export interface JpegEncodeOptions {
