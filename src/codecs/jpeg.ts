@@ -1,4 +1,4 @@
-import { encode as encodeJpeg, decode as decodeJpeg } from "@jsquash/jpeg";
+import { encode as encodeJpeg } from "@jsquash/jpeg";
 
 export interface JpegEncodeOptions {
   quality?: number;
@@ -36,8 +36,4 @@ export async function encodeJpegImage(
 
   const resultBuffer = await encodeJpeg(imageData, jpegOpts);
   return { resultBuffer, mimeType: "image/jpeg" };
-}
-
-export async function decodeJpegBuffer(buffer: ArrayBuffer): Promise<ImageData> {
-  return await decodeJpeg(buffer);
 }

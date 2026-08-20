@@ -1,4 +1,4 @@
-import { encode as encodeWebp, decode as decodeWebp } from "@jsquash/webp";
+import { encode as encodeWebp } from "@jsquash/webp";
 
 export interface WebpEncodeOptions {
   quality?: number;
@@ -41,8 +41,4 @@ export async function encodeWebpImage(
 
   const resultBuffer = await encodeWebp(imageData, webpOpts);
   return { resultBuffer, mimeType: "image/webp" };
-}
-
-export async function decodeWebpBuffer(buffer: ArrayBuffer): Promise<ImageData> {
-  return await decodeWebp(buffer);
 }

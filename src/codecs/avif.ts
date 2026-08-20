@@ -1,4 +1,4 @@
-import { encode as encodeAvif, decode as decodeAvif } from "@jsquash/avif";
+import { encode as encodeAvif } from "@jsquash/avif";
 
 export interface AvifEncodeOptions {
   quality?: number;
@@ -38,12 +38,4 @@ export async function encodeAvifImage(
 
   const resultBuffer = await encodeAvif(imageData, avifOpts);
   return { resultBuffer, mimeType: "image/avif" };
-}
-
-export async function decodeAvifBuffer(buffer: ArrayBuffer): Promise<ImageData> {
-  const result = await decodeAvif(buffer);
-  if (!result) {
-    throw new Error("No se pudo decodificar la imagen AVIF.");
-  }
-  return result;
 }

@@ -1,4 +1,4 @@
-import { encode as encodePng, decode as decodePng } from "@jsquash/png";
+import { encode as encodePng } from "@jsquash/png";
 import { optimise as optimiseOxipng } from "@jsquash/oxipng";
 
 export interface OxipngOptions {
@@ -26,8 +26,4 @@ export async function encodeOxipngImage(
   };
   const resultBuffer = await optimiseOxipng(rawPngBuffer, oxipngOpts);
   return { resultBuffer, mimeType: "image/png" };
-}
-
-export async function decodePngBuffer(buffer: ArrayBuffer): Promise<ImageData> {
-  return await decodePng(buffer);
 }
