@@ -9,6 +9,7 @@ import {
   CheckCheckIcon,
   FlagIcon,
   BanIcon,
+  SparklesIcon,
   XIcon,
 } from "lucide-preact";
 import { cn } from "../../../lib/utils";
@@ -63,6 +64,18 @@ export const VARIANTS: Record<ToastVariant, VariantConfig> = {
     iconColor: "text-amber-300",
     badgeClass: "text-amber-300 bg-amber-500/15 border-amber-500/30",
     progressGradient: "bg-amber-500/70 shadow-[0_0_10px_#FBBF24]",
+  },
+  info: {
+    icon: SparklesIcon,
+    defaultTitle: "Información del Sistema",
+    defaultBadge: "INFO",
+    borderColor: "border-emerald-500/30 hover:border-emerald-500/50",
+    glowShadow: "shadow-[0_0_30px_rgba(16,185,129,0.18)]",
+    iconBg: "bg-emerald-500/15",
+    iconBorder: "border-emerald-500/20",
+    iconColor: "text-emerald-300",
+    badgeClass: "text-emerald-300 bg-emerald-500/15 border-emerald-500/30",
+    progressGradient: "bg-emerald-500/70 shadow-[0_0_10px_#10B981]",
   },
   error: {
     icon: BanIcon,

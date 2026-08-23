@@ -1,7 +1,6 @@
 import { signal } from "@preact/signals";
 
-export type ToastVariant = "success" | "loading" | "warning" | "error";
-
+export type ToastVariant = "success" | "loading" | "warning" | "error" | "info";
 
 export interface ToastItem {
   id: string;
@@ -62,6 +61,9 @@ export function clearToasts(): void {
 export const toast = {
   success: (title: string, duration?: number) =>
     showToast("success", title, duration),
+
+  info: (title: string, duration?: number) =>
+    showToast("info", title, duration),
 
   loading: (title: string, duration?: number) =>
     showToast("loading", title, duration),
