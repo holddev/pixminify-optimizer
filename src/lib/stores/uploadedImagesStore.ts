@@ -1,15 +1,8 @@
 import { signal, computed } from "@preact/signals";
-import { createThumbnail } from "./createThumbnail";
+import { createThumbnail } from "../createThumbnail";
+import type { UploadedImage } from "../../types";
 
-export interface UploadedImage {
-  id: string;
-  file: File;
-  previewUrl: string;
-  thumbnailUrl: string;
-  name: string;
-  size: number;
-  type: string;
-}
+export type { UploadedImage };
 
 /** The central store of uploaded images */
 export const uploadedImages = signal<UploadedImage[]>([]);
@@ -24,7 +17,6 @@ export const hasImages = computed(() => uploadedImages.value.length > 0);
 export const totalSize = computed(() =>
   uploadedImages.value.reduce((acc, img) => acc + img.size, 0)
 );
-
 
 /**
  * Add one or more Files to the store asynchronously with previewUrl and thumbnailUrl. 
@@ -93,3 +85,4 @@ export function clearAllImages(): void {
   });
   uploadedImages.value = [];
 }
+
