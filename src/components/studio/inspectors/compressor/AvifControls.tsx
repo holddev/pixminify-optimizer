@@ -2,7 +2,7 @@ import { Slider } from "../../../ui/Slider";
 import { Toggle } from "../../../ui/Toggle";
 import { Accordion } from "../../../ui/Accordion";
 import { Select } from "../../../ui/Select";
-import { updateAvifOption } from "../../../../lib/studioStore";
+import { updateAvifOption } from "../../../../lib/stores/index";
 import type { AvifFormatOptions } from "../../../../types";
 import { Settings2Icon } from "lucide-preact";
 import { cn } from "../../../../lib/utils";

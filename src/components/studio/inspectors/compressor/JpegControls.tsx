@@ -2,7 +2,7 @@ import { Slider } from "../../../ui/Slider";
 import { Toggle } from "../../../ui/Toggle";
 import { Accordion } from "../../../ui/Accordion";
 import { Select } from "../../../ui/Select";
-import { updateJpegOption } from "../../../../lib/studioStore";
+import { updateJpegOption } from "../../../../lib/stores/index";
 import type { JpegFormatOptions } from "../../../../types";
 import { Settings2Icon } from "lucide-preact";
 

@@ -1,6 +1,8 @@
 import { Toggle } from "../../../ui/Toggle";
 import { Select } from "../../../ui/Select";
-import { updateResizeOption } from "../../../../lib/studioStore";
+import { Input } from "../../../ui/Input";
+import { Button } from "../../../ui/Button";
+import { updateResizeOption } from "../../../../lib/stores/index";
 import type { ResizeOptions } from "../../../../types";
 import { Maximize2Icon, Link2Icon, UnlinkIcon } from "lucide-preact";
 import { cn } from "../../../../lib/utils";
@@ -40,17 +42,15 @@ export function ResizeControls({
         <div class="space-y-3 pt-2.5 border-t border-white/6">
           {/* Width & Height + Aspect Ratio Lock */}
           <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
-            <div class="space-y-1">
-              <label class="text-[9px] font-mono text-slate-400">Ancho (px)</label>
-              <input
-                type="number"
-                min={1}
-                max={10000}
-                value={localWidth}
-                onInput={(e) => onWidthChange((e.target as HTMLInputElement).value)}
-                class="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-slate-200 font-mono focus:border-emerald-500/40 focus:outline-none transition-colors"
-              />
-            </div>
+            <Input
+              label="Ancho (px)"
+              type="number"
+              min={1}
+              max={10000}
+              value={localWidth}
+              onInput={(e) => onWidthChange((e.target as HTMLInputElement).value)}
+              sizeVariant="sm"
+            />
 
             <button
               type="button"
@@ -76,17 +76,15 @@ export function ResizeControls({
               )}
             </button>
 
-            <div class="space-y-1">
-              <label class="text-[9px] font-mono text-slate-400">Alto (px)</label>
-              <input
-                type="number"
-                min={1}
-                max={10000}
-                value={localHeight}
-                onInput={(e) => onHeightChange((e.target as HTMLInputElement).value)}
-                class="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-slate-200 font-mono focus:border-emerald-500/40 focus:outline-none transition-colors"
-              />
-            </div>
+            <Input
+              label="Alto (px)"
+              type="number"
+              min={1}
+              max={10000}
+              value={localHeight}
+              onInput={(e) => onHeightChange((e.target as HTMLInputElement).value)}
+              sizeVariant="sm"
+            />
           </div>
 
           {/* Scale Presets */}
@@ -97,14 +95,16 @@ export function ResizeControls({
               { label: "75%", val: 0.75 },
               { label: "100%", val: 1.0 },
             ].map((preset) => (
-              <button
+              <Button
                 key={preset.label}
                 type="button"
+                variant="subtle"
+                size="xs"
                 onClick={() => onPresetScale(preset.val)}
-                class="flex-1 py-1 rounded-lg bg-white/4 hover:bg-white/10 border border-white/6 text-[10px] font-mono text-slate-300 hover:text-white transition-colors cursor-pointer"
+                class="flex-1"
               >
                 {preset.label}
-              </button>
+              </Button>
             ))}
           </div>
 

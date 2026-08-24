@@ -1,6 +1,6 @@
 import { Slider } from "../../../ui/Slider";
 import { Toggle } from "../../../ui/Toggle";
-import { updatePngOption } from "../../../../lib/studioStore";
+import { updatePngOption } from "../../../../lib/stores/index";
 import type { PngOxipngFormatOptions } from "../../../../types";
 import { InfoIcon } from "lucide-preact";
 

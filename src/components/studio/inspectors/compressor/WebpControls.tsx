@@ -2,7 +2,7 @@ import { Slider } from "../../../ui/Slider";
 import { Toggle } from "../../../ui/Toggle";
 import { Accordion } from "../../../ui/Accordion";
 import { Select } from "../../../ui/Select";
-import { updateWebpOption } from "../../../../lib/studioStore";
+import { updateWebpOption } from "../../../../lib/stores/index";
 import type { WebpFormatOptions } from "../../../../types";
 import { Settings2Icon } from "lucide-preact";
 import { cn } from "../../../../lib/utils";

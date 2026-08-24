@@ -1,6 +1,6 @@
 import { Toggle } from "../../../ui/Toggle";
 import { Slider } from "../../../ui/Slider";
-import { updateQuantizeOption } from "../../../../lib/studioStore";
+import { updateQuantizeOption } from "../../../../lib/stores/index";
 import type { QuantizeOptions } from "../../../../types";
 import { PaletteIcon } from "lucide-preact";
 
