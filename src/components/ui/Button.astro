@@ -1,40 +1,282 @@
 ---
 interface Props {
   href?: string;
-  variant?: "primary" | "outline";
-  size?: "sm" | "md" | "lg";
+  variant?: "primary" | "glass" | "liquidglass" | "editorial" | "obsidian" | "outline" | "ghost";
+  shape?: "full" | "md";
+  size?: "sm" | "md" | "lg" | "icon";
+  icon?: any;
+  iconPosition?: "left" | "right";
+  iconOnly?: boolean;
+  iconClass?: string;
   class?: string;
+  type?: "button" | "submit" | "reset";
+  id?: string;
+  target?: string;
+  rel?: string;
+  [key: string]: any;
 }
 
 const {
   href,
   variant = "primary",
+  shape = "full",
   size = "md",
+  icon: IconProp,
+  iconPosition = "left",
+  iconOnly = false,
+  iconClass = "",
   class: className = "",
+  type = "button",
+  id,
+  target,
+  rel,
+  ...rest
 } = Astro.props;
 
 const Tag = href ? "a" : "button";
+const hasDefaultSlot = Astro.slots.has("default");
+const hasIconSlot = Astro.slots.has("icon");
+const hasIcon = Boolean(IconProp) || hasIconSlot;
+const isIconButton = size === "icon" || iconOnly || (!hasDefaultSlot && hasIcon);
+const isRight = iconPosition === "right";
+const isGlass = variant === "glass" || variant === "liquidglass";
 
-const sizeClasses: Record<string, string> = {
-  sm: "px-4 py-2 text-sm",
-  md: "px-6 py-3 text-base",
-  lg: "px-8 py-4 text-lg",
+// Formas geométricas disponibles (Pill "full" vs Box "md")
+const shapeStyles = {
+  full: {
+    container: "rounded-full",
+    expand: "rounded-full",
+  },
+  md: {
+    container: "rounded-2xl",
+    expand: "rounded-2xl",
+  },
 };
 
-const baseClasses =
-  "relative inline-flex items-center justify-center gap-2 font-display font-semibold rounded-xl transition-all duration-300 cursor-pointer select-none";
+// Tamaños y padding adaptados a la posición del icono
+const sizeStyles = {
+  sm: {
+    container: "h-9",
+    iconBox: "w-9 h-9",
+    iconSize: "size-4",
+    expandIdle: "w-9",
+    textPaddingLeft: hasIcon ? "pl-3 pr-4" : "px-4",
+    textPaddingRight: hasIcon ? "pl-4 pr-3" : "px-4",
+    textSize: "text-xs",
+  },
+  md: {
+    container: "h-11",
+    iconBox: "w-11 h-11",
+    iconSize: "size-4.5",
+    expandIdle: "w-11",
+    textPaddingLeft: hasIcon ? "pl-3.5 pr-5" : "px-5",
+    textPaddingRight: hasIcon ? "pl-5 pr-3.5" : "px-5",
+    textSize: "text-sm",
+  },
+  lg: {
+    container: "h-13",
+    iconBox: "w-13 h-13",
+    iconSize: "size-5",
+    expandIdle: "w-13",
+    textPaddingLeft: hasIcon ? "pl-4 pr-6" : "px-6",
+    textPaddingRight: hasIcon ? "pl-6 pr-4" : "px-6",
+    textSize: "text-base",
+  },
+  icon: {
+    container: "w-11 h-11",
+    iconBox: "w-11 h-11",
+    iconSize: "size-4",
+    expandIdle: "w-11",
+    textPaddingLeft: "",
+    textPaddingRight: "",
+    textSize: "text-sm",
+  },
+};
 
-const variantClasses: Record<string, string> = {
+// Variantes para botón con texto
+const variantStyles = {
+  primary: {
+    container:
+      "bg-deep-emerald/90 border border-primary/40 text-text-emerald shadow-[0_0_20px_rgba(61,187,154,0.2)] hover:border-primary hover:shadow-[0_0_35px_var(--color-primary-glow)] hover:-translate-y-0.5",
+    expand: "bg-primary shadow-[0_0_25px_var(--color-primary-glow)]",
+    iconColor: "text-obsidian group-hover:text-obsidian",
+    textIdle: "text-text-emerald font-bold",
+    textHover: "group-hover:text-obsidian",
+  },
+  glass: {
+    container:
+      "bg-white/[0.07] backdrop-blur-xl border border-white/15 text-editorial shadow-[inset_0_1px_0_0_rgba(255,255,255,0.22)] hover:border-primary/40 hover:shadow-[inset_0_1px_1px_0_rgba(255,255,255,0.35),0_0_30px_var(--color-primary-glow)] hover:-translate-y-0.5",
+    expand:
+      "bg-primary/25 border-primary/30 group-hover:bg-primary/30 backdrop-blur-md shadow-[0_0_25px_var(--color-primary-glow)]",
+    iconColor: "text-primary group-hover:text-white",
+    textIdle: "text-editorial/95 font-semibold",
+    textHover: "group-hover:text-white",
+  },
+  liquidglass: {
+    container:
+      "bg-white/[0.07] backdrop-blur-xl border border-white/15 text-editorial shadow-[inset_0_1px_0_0_rgba(255,255,255,0.22)] hover:border-primary/40 hover:shadow-[inset_0_1px_1px_0_rgba(255,255,255,0.35),0_0_30px_var(--color-primary-glow)] hover:-translate-y-0.5",
+    expand:
+      "bg-primary/25 border-primary/30 group-hover:bg-primary/30 backdrop-blur-md shadow-[0_0_25px_var(--color-primary-glow)]",
+    iconColor: "text-primary group-hover:text-white",
+    textIdle: "text-editorial/95 font-semibold",
+    textHover: "group-hover:text-white",
+  },
+  editorial: {
+    container:
+      "bg-editorial text-obsidian border border-black/10 shadow-md hover:shadow-lg hover:-translate-y-0.5",
+    expand: "bg-obsidian",
+    iconColor: "text-primary group-hover:text-primary",
+    textIdle: "text-obsidian font-bold",
+    textHover: "group-hover:text-editorial",
+  },
+  obsidian: {
+    container:
+      "bg-obsidian border border-white/15 text-editorial shadow-xl hover:border-primary/50 hover:-translate-y-0.5",
+    expand: "bg-white/[0.1] group-hover:bg-primary shadow-[0_0_25px_var(--color-primary-glow)]",
+    iconColor: "text-primary group-hover:text-obsidian",
+    textIdle: "text-editorial font-semibold",
+    textHover: "group-hover:text-obsidian font-bold",
+  },
+  outline: {
+    container:
+      "bg-transparent border border-white/25 text-editorial hover:border-primary hover:-translate-y-0.5",
+    expand: "bg-white/[0.12] group-hover:bg-white/[0.2]",
+    iconColor: "text-primary group-hover:text-primary",
+    textIdle: "text-editorial",
+    textHover: "group-hover:text-white",
+  },
+  ghost: {
+    container:
+      "bg-transparent text-text-muted hover:text-editorial hover:bg-white/[0.08] hover:-translate-y-0.5",
+    expand: "bg-white/[0.06]",
+    iconColor: "text-primary",
+    textIdle: "text-text-muted",
+    textHover: "group-hover:text-editorial",
+  },
+};
+
+// Variantes específicas para cuando es solo un icono
+const iconOnlyVariants = {
   primary:
-    "bg-gradient-to-r from-emerald-main to-mint-neon text-obsidian hover:shadow-[0_0_30px_rgba(16,185,129,0.4)] hover:scale-[1.03] active:scale-[0.98]",
+    "bg-primary text-obsidian border border-primary/50 shadow-[0_0_20px_var(--color-primary-glow)] hover:bg-primary-hover hover:-translate-y-0.5 hover:shadow-[0_0_30px_var(--color-primary-glow)]",
+  glass:
+    "bg-white/[0.07] border border-white/15 text-[#f0f4f1] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.22)] backdrop-blur-xl hover:bg-white/[0.15] hover:border-white/30 hover:text-primary hover:-translate-y-0.5 hover:shadow-[inset_0_1px_1px_0_rgba(255,255,255,0.35),0_8px_24px_rgba(0,0,0,0.3)]",
+  liquidglass:
+    "bg-white/[0.07] border border-white/15 text-[#f0f4f1] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.22)] backdrop-blur-xl hover:bg-white/[0.15] hover:border-white/30 hover:text-primary hover:-translate-y-0.5 hover:shadow-[inset_0_1px_1px_0_rgba(255,255,255,0.35),0_8px_24px_rgba(0,0,0,0.3)]",
+  editorial:
+    "bg-editorial text-obsidian border border-black/10 shadow-md hover:-translate-y-0.5 hover:bg-white hover:shadow-lg",
+  obsidian:
+    "bg-obsidian border border-white/15 text-text-muted hover:text-primary hover:-translate-y-0.5 hover:border-primary/50 hover:bg-white/[0.06]",
   outline:
-    "border border-glass-border text-emerald-main hover:border-emerald-main hover:bg-emerald-main/10 hover:shadow-[0_0_20px_rgba(16,185,129,0.15)] active:scale-[0.98]",
+    "bg-transparent border border-white/20 text-editorial hover:-translate-y-0.5 hover:border-primary hover:text-primary hover:bg-white/[0.05]",
+  ghost:
+    "bg-transparent text-text-muted hover:-translate-y-0.5 hover:text-editorial hover:bg-white/[0.08]",
 };
+
+const currentShape = shapeStyles[shape] || shapeStyles.full;
+const currentSize = isIconButton ? sizeStyles.icon : sizeStyles[size as "sm" | "md" | "lg"] || sizeStyles.md;
+const currentVariant = isGlass ? variantStyles.glass : variantStyles[variant as keyof typeof variantStyles] || variantStyles.primary;
+const currentIconStyle = isGlass ? iconOnlyVariants.glass : iconOnlyVariants[variant as keyof typeof iconOnlyVariants] || iconOnlyVariants.primary;
+const IconComponent = IconProp;
 ---
 
-<Tag
-  href={href}
-  class:list={[baseClasses, sizeClasses[size], variantClasses[variant], className]}
->
-  <slot />
-</Tag>
+{isIconButton ? (
+  <Tag
+    href={href}
+    id={id}
+    type={!href ? type : undefined}
+    target={href ? target : undefined}
+    rel={href ? rel : undefined}
+    class:list={[
+      "inline-flex items-center justify-center select-none cursor-pointer transition-all duration-200 ease-out active:scale-95 active:translate-y-0 disabled:opacity-50 disabled:pointer-events-none disabled:transform-none",
+      currentShape.container,
+      currentSize.container,
+      currentIconStyle,
+      className,
+    ]}
+    {...rest}
+  >
+    {IconComponent ? (
+      <IconComponent class:list={[currentSize.iconSize, iconClass]} />
+    ) : (
+      <slot name="icon" />
+    )}
+    <slot />
+  </Tag>
+) : (
+  <Tag
+    href={href}
+    id={id}
+    type={!href ? type : undefined}
+    target={href ? target : undefined}
+    rel={href ? rel : undefined}
+    class:list={[
+      "group relative inline-flex items-center select-none cursor-pointer overflow-hidden transition-all duration-300 font-display font-medium active:scale-95 active:translate-y-0 disabled:opacity-50 disabled:pointer-events-none disabled:transform-none",
+      currentShape.container,
+      currentSize.container,
+      currentVariant.container,
+      className,
+    ]}
+    {...rest}
+  >
+    {/* Capa de fondo expansiva */}
+    <span
+      class:list={[
+        "absolute inset-y-0 h-full pointer-events-none transition-all duration-400 ease-[cubic-bezier(0.23,1,0.32,1)] z-0",
+        isRight ? "right-0" : "left-0",
+        currentShape.expand,
+        currentVariant.expand,
+        hasIcon ? currentSize.expandIdle : "w-0 opacity-0",
+        "group-hover:w-full group-hover:opacity-100",
+      ]}
+      aria-hidden="true"
+    ></span>
+
+    {/* Icono a la Izquierda */}
+    {!isRight && hasIcon && (
+      <span
+        class:list={[
+          "relative z-10 flex items-center justify-center shrink-0 pointer-events-none transition-transform duration-300 group-hover:scale-105",
+          currentSize.iconBox,
+          currentVariant.iconColor,
+        ]}
+      >
+        {IconComponent ? (
+          <IconComponent class:list={[currentSize.iconSize, iconClass]} />
+        ) : (
+          <slot name="icon" />
+        )}
+      </span>
+    )}
+
+    {/* Texto del Botón */}
+    <span
+      class:list={[
+        "relative z-10 pointer-events-none transition-colors duration-300 tracking-tight leading-none whitespace-nowrap",
+        isRight ? currentSize.textPaddingRight : currentSize.textPaddingLeft,
+        currentSize.textSize,
+        currentVariant.textIdle,
+        currentVariant.textHover,
+      ]}
+    >
+      <slot />
+    </span>
+
+    {/* Icono a la Derecha */}
+    {isRight && hasIcon && (
+      <span
+        class:list={[
+          "relative z-10 flex items-center justify-center shrink-0 ml-auto pointer-events-none transition-transform duration-300 group-hover:scale-105",
+          currentSize.iconBox,
+          currentVariant.iconColor,
+        ]}
+      >
+        {IconComponent ? (
+          <IconComponent class:list={[currentSize.iconSize, iconClass]} />
+        ) : (
+          <slot name="icon" />
+        )}
+      </span>
+    )}
+  </Tag>
+)}
