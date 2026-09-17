@@ -2,6 +2,14 @@
 import MultipleUpload from "../upload/MultipleUpload.tsx";
 ---
 
-<div>
-  <MultipleUpload client:load />
-</div>
+<section id="dropzone-content" class="relative py-16 md:py-20">
+  <!-- Línea decorativa de separación -->
+  <div
+    class="absolute top-0 inset-x-0 h-16 bg-gradient-to-b from-primary/20 to-transparent"
+  >
+  </div>
+
+  <div class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <MultipleUpload client:load />
+  </div>
+</section>
