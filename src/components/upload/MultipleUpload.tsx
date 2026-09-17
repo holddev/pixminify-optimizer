@@ -4,10 +4,13 @@ import {
   hasImages,
   imageCount,
   addImages,
-} from "../../lib/imageStore";
+  clearAllImages,
+  removeImage,
+} from "../../lib/stores/uploadedImagesStore";
 import { toast } from "../../lib/toastStore";
 import { DropzoneArea } from "./DropzoneArea";
-import { UploadSummary } from "./UploadSummary";
+import { UploadQueue } from "./UploadQueue";
+import { SectionHeader } from "../ui/SectionHeader";
 
 const ACCEPTED_MIME_TYPES =
   "image/jpeg,image/png,image/webp,image/avif,image/heic,image/tiff,image/svg+xml";
@@ -46,13 +49,20 @@ export default function MultipleUpload() {
 
     if (rejectedCount > 0) {
       toast.error(
-        `${rejectedCount} ${rejectedCount === 1
-          ? "archivo no es compatible"
-          : "archivos no son compatibles"
+        `${rejectedCount} ${rejectedCount === 1 ? "archivo no compatible" : "archivos no compatibles"
         }`
       );
     }
   }, []);
+
+  const handleClear = () => {
+    if (count > 0) {
+      clearAllImages();
+      toast.info("Cola de imágenes limpiada.");
+    } else {
+      toast.info("No hay imágenes en la cola para limpiar.");
+    }
+  };
 
   const goToStudio = () => {
     import("astro:transitions/client").then(({ navigate }) => {
@@ -61,37 +71,32 @@ export default function MultipleUpload() {
   };
 
   return (
-    <div id="dropzone-content" class="py-16 lg:py-20">
-      {/* Section heading */}
-      <div class="flex flex-col gap-4 mb-8">
-        <div class="h-0.5 w-12 bg-linear-to-r from-teal-cyan via-emerald-main to-mint-neon rounded-full" />
-        <h2 class="font-display font-bold text-3xl md:text-4xl lg:text-5xl text-gradient-emerald">
-          Carga Instantánea
-        </h2>
-        <p class="text-text-secondary text-base md:text-lg max-w-xl leading-relaxed">
-          Arrastra tus imágenes y observa su transformación. Todo ocurre
-          localmente en tu cliente: sin esperas, sin cargas a la nube y con
-          privacidad absoluta.
-        </p>
+    <div class="w-full  flex flex-col gap-8 max-w-6xl mx-auto">
+      {/* ── Encabezado Modular de Sección ── */}
+      <SectionHeader
+        title="Carga y Optimización"
+        subtitle="Arrastra tus fotos en lote o pega directamente desde el portapapeles. Procesamiento instantáneo en tu CPU/GPU local: sin esperas en la nube, sin límites de peso y con privacidad 100% garantizada."
+      />
+
+      {/* ── Grid Modular: Dropzone (Izq) + Cola de Imágenes (Der) ── */}
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch w-full">
+        {/* Columna 1: Zona de Arrastre e Ingestión */}
+        <div class="w-full lg:col-span-2">
+          <DropzoneArea onFilesSelected={handleFiles} />
+        </div>
+
+        {/* Columna 2: Cola de Imágenes y CTA Studio */}
+        <div class="w-full lg:col-span-1">
+          <UploadQueue
+            images={images}
+            count={count}
+            hasAny={hasAny}
+            onClear={handleClear}
+            onRemove={removeImage}
+            onGoToStudio={goToStudio}
+          />
+        </div>
       </div>
-
-      {/* Main Dropzone Area */}
-      <DropzoneArea onFilesSelected={handleFiles} />
-
-      {/* Security note */}
-      <p class="text-text-muted text-xs mt-3 flex items-center gap-1.5">
-        Los archivos se procesan 100% en tu navegador. Ninguna
-        imagen se sube a ningún servidor.
-      </p>
-
-      {/* Uploaded images thumbnail grid & CTA summary */}
-      {hasAny && (
-        <UploadSummary
-          images={images}
-          count={count}
-          onGoToStudio={goToStudio}
-        />
-      )}
     </div>
   );
 }
