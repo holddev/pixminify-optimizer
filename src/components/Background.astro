@@ -1,0 +1,145 @@
+---
+interface Props {
+  containerId?: string;
+}
+
+const { containerId = "hero-reveal-section" } = Astro.props;
+---
+
+<!-- ── Capa 1: Fondo Inferior Reveal z-[-40] ── -->
+<div
+  class="absolute inset-0 w-full h-full bg-cover bg-center bg-no-repeat pointer-events-none select-none z-[-40]"
+  style="background-image: url('/img/background-reveal.webp');"
+  aria-hidden="true"
+>
+</div>
+
+<!-- ── Capa 2: Fondo Superior z-[-30] con máscara radial ── -->
+<div
+  id="hero-top-bg"
+  class="absolute inset-0 w-full h-full bg-cover bg-center bg-no-repeat pointer-events-none select-none z-[-30]"
+  style="background-image: url('/img/background.webp');"
+  aria-hidden="true"
+>
+</div>
+
+<!-- ── Resplandor de cursor reactivo z-[-25] ── -->
+<div
+  id="hero-cursor-glow"
+  class="absolute top-0 left-0 pointer-events-none rounded-full opacity-0 transition-opacity duration-300 blur-3xl z-[-25] will-change-transform"
+  style="width: 360px; height: 360px; background: radial-gradient(circle, rgba(61,187,154,0.35) 0%, rgba(45,212,191,0.12) 50%, transparent 75%); transform: translate3d(-9999px, -9999px, 0);"
+  aria-hidden="true"
+>
+</div>
+
+<!-- ── Overlay liviano z-[-22] ── -->
+<div
+  class="absolute inset-0 bg-black/30 pointer-events-none z-[-22]"
+  aria-hidden="true"
+>
+</div>
+
+<script>
+  function initHeroReveal(): void {
+    const topBg = document.getElementById("hero-top-bg");
+    const cursorGlow = document.getElementById("hero-cursor-glow");
+    const heroSection =
+      document.getElementById("hero-reveal-section") ||
+      topBg?.closest("section") ||
+      topBg?.parentElement;
+
+    if (!heroSection || !topBg) return;
+
+    let targetX = -9999;
+    let targetY = -9999;
+    let currentX = -9999;
+    let currentY = -9999;
+    let isHovered = false;
+    let rafId: number | null = null;
+    let rect = heroSection.getBoundingClientRect();
+
+    const updateRect = () => {
+      rect = heroSection.getBoundingClientRect();
+    };
+
+    const render = () => {
+      currentX += (targetX - currentX) * 0.2;
+      currentY += (targetY - currentY) * 0.2;
+
+      const radius = 260;
+      // Sintaxis compatible universalmente con WebKit/Safari
+      const maskValue = `radial-gradient(${radius}px circle at ${currentX.toFixed(1)}px ${currentY.toFixed(1)}px, transparent 0%, rgba(0,0,0,0.18) 42%, rgba(0,0,0,0.85) 75%, black 100%)`;
+
+      topBg.style.webkitMaskImage = maskValue;
+      topBg.style.maskImage = maskValue;
+
+      if (cursorGlow) {
+        cursorGlow.style.transform = `translate3d(${(currentX - 180).toFixed(1)}px, ${(currentY - 180).toFixed(1)}px, 0)`;
+      }
+
+      if (
+        isHovered ||
+        Math.abs(targetX - currentX) > 0.5 ||
+        Math.abs(targetY - currentY) > 0.5
+      ) {
+        rafId = requestAnimationFrame(render);
+      } else {
+        rafId = null;
+      }
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      targetX = e.clientX - rect.left;
+      targetY = e.clientY - rect.top;
+
+      if (!isHovered) {
+        isHovered = true;
+        currentX = targetX;
+        currentY = targetY;
+        if (cursorGlow) cursorGlow.style.opacity = "1";
+      }
+
+      if (!rafId) {
+        rafId = requestAnimationFrame(render);
+      }
+    };
+
+    const handlePointerLeave = () => {
+      isHovered = false;
+      if (cursorGlow) cursorGlow.style.opacity = "0";
+      topBg.style.webkitMaskImage = "none";
+      topBg.style.maskImage = "none";
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    // Limpieza de eventos anteriores si se vuelve a ejecutar en Astro
+    heroSection.removeEventListener(
+      "pointermove",
+      handlePointerMove as EventListener,
+    );
+    heroSection.removeEventListener("pointerleave", handlePointerLeave);
+    window.removeEventListener("resize", updateRect);
+
+    // Binds de listeners
+    heroSection.addEventListener(
+      "pointermove",
+      handlePointerMove as EventListener,
+      { passive: true },
+    );
+    heroSection.addEventListener("pointerleave", handlePointerLeave, {
+      passive: true,
+    });
+    window.addEventListener("resize", updateRect, { passive: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initHeroReveal);
+  } else {
+    initHeroReveal();
+  }
+
+  document.addEventListener("astro:page-load", initHeroReveal);
+</script>
