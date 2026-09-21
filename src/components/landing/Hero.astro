@@ -1,53 +1,129 @@
 ---
-import Badge from "../ui/Badge.astro";
-import CyberButton from "../ui/CyberButton.astro";
-import { MouseIcon, ZapIcon } from "@lucide/astro";
+import { ZapIcon, ArrowRightIcon, ShieldCheckIcon } from "@lucide/astro";
+import Button from "../ui/Button.astro";
+import Background from "../Background.astro";
 ---
 
-<div
-  id="hero-section"
-  class="min-h-[60vh] lg:min-h-screen flex items-center py-12 lg:py-4"
+<section
+  id="hero-reveal-section"
+  class="relative isolate overflow-hidden bg-[#070d0a]"
 >
-  <div class="flex flex-col gap-6 w-full">
-    <!-- Badges -->
-    <div class="flex flex-wrap gap-3">
-      <Badge>⚡ Latencia 0ms</Badge>
-      <Badge>🔒 Privacidad 100% en tu Dispositivo</Badge>
-    </div>
+  <Background />
 
-    <!-- Titular Principal -->
-    <h1
-      class="font-display font-extrabold text-4xl sm:text-5xl xl:text-6xl leading-[1.05] tracking-tight"
-    >
-      <span class="text-gradient-emerald">SUITE DE IMÁGENES</span>
-      <br />
-      <span class="text-text-primary">CON IA LOCAL</span>
-      <br />
-    </h1>
-
-    <!-- Subtítulo -->
-    <p class="text-text-secondary max-w-lg leading-relaxed">
-      Comprime, convierte y mejora imágenes al instante en tu navegador.
-      <span class="text-mint-neon font-medium"> Sin servidores externos. </span>
-      Potenciado por WebAssembly e Inteligencia Artificial en tu dispositivo.
-    </p>
-
-    <!-- Botones de Acción (CTAs) -->
-    <div class="flex flex-wrap gap-4 mt-2">
-      <CyberButton href="#dropzone-content" variant="primary">
-        <ZapIcon class="size-4.5" />
-        <span>Comenzar a Optimizar</span>
-      </CyberButton>
-      <CyberButton href="#features-section" variant="outline">
-        <span>Explorar Funciones</span>
-      </CyberButton>
-    </div>
-
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
     <div
-      class="hidden lg:flex items-center gap-2 mt-8 text-text-muted text-sm animate-float"
+      id="hero-section"
+      class="relative min-h-screen max-h-[100dvh] flex flex-col justify-between"
     >
-      <span>Desliza para explorar</span>
-      <MouseIcon class="size-4" />
+      {/* Contenido Principal */}
+      <div
+        class="flex-1 min-h-0 relative grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center w-full my-auto z-10"
+      >
+        <div
+          class="flex flex-col justify-center gap-5 sm:gap-6 relative z-20 -translate-y-2 sm:-translate-y-4 md:translate-y-0 transition-transform duration-300"
+        >
+          {/* Badges de Privacidad y Rendimiento */}
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div
+              class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.08] backdrop-blur-md border border-primary/30 text-text-emerald text-xs font-mono font-semibold shadow-sm"
+            >
+              <ZapIcon class="size-3.5 text-primary animate-pulse" />
+              <span>Latencia 0ms</span>
+            </div>
+            <div
+              class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.05] backdrop-blur-md border border-white/10 text-text-emerald/90 text-xs font-mono font-medium"
+            >
+              <ShieldCheckIcon class="size-3.5 text-primary" />
+              <span>100% en tu Dispositivo</span>
+            </div>
+          </div>
+
+          {/* Titular Principal Editorial */}
+          <div class="space-y-2">
+            <h1
+              class="uppercase font-display font-black text-2xl sm:text-3xl md:text-4xl lg:text-4xl leading-[1.04] tracking-tight text-editorial max-w-2xl"
+            >
+              Optimiza tus imágenes
+              <br />
+              <span class="text-editorial/70"> al instante</span>
+            </h1>
+          </div>
+
+          {/* Subtítulo descriptivo */}
+          <p
+            class="text-editorial/90 text-base max-w-xl leading-relaxed font-normal opacity-95"
+          >
+            Comprime hasta un <strong class="font-semibold"
+              >95% sin pérdida visible</strong
+            >, convierte formatos en lote y elimina fondos con Inteligencia
+            Artificial. Todo ocurre en tu navegador: <span class="font-medium"
+              >cero servidores, máxima velocidad y privacidad absoluta</span
+            >.
+          </p>
+
+          {/* Botones de Acción Principales */}
+          <div class="flex flex-wrap items-center gap-4 pt-2">
+            <Button
+              href="#dropzone-content"
+              variant="primary"
+              shape="full"
+              size="md"
+              icon={ZapIcon}
+              iconPosition="left"
+            >
+              Comenzar
+            </Button>
+
+            <Button
+              href="/studio"
+              variant="liquidglass"
+              shape="full"
+              size="md"
+              icon={ArrowRightIcon}
+              iconPosition="right"
+            >
+              Ir al Studio
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Video animado */}
+      <div
+        class="absolute -right-[24%] -bottom-[3rem] sm:bottom-[1rem] md:bottom-[3rem] lg:bottom-[5rem] pointer-events-none select-none z-[-10] flex items-center justify-end opacity-95 blur-[0.5px] lg:blur-none transition-all duration-300"
+      >
+        <div class="relative w-full group flex items-center justify-end">
+          <div
+            class="absolute inset-0 bg-deep-emerald/40 rounded-full blur-3xl scale-95 pointer-events-none"
+          >
+          </div>
+
+          <video
+            autoplay
+            loop
+            muted
+            playsinline
+            webkit-playsinline
+            preload="auto"
+            aria-hidden="true"
+            class="w-auto h-[20vw] sm:h-[30vw] md:h-[40vw] min-h-[400px] max-h-[450px] object-contain drop-shadow-[0_25px_35px_rgba(0,0,0,0.35)] pointer-events-none select-none"
+          >
+            <source src="/video/animation.webm" type="video/webm" />
+          </video>
+        </div>
+      </div>
+
+      {/* Palabra PIXMINIFY */}
+      <div
+        class="w-full flex justify-center items-end pb-2 sm:pb-4 pt-1 z-[-20] pointer-events-none select-none overflow-hidden shrink-0"
+        aria-hidden="true"
+      >
+        <span
+          class="text-[4.5rem] sm:text-[5rem] md:text-[8rem] lg:text-[10rem] monumental-fade-text"
+        >
+          PIXMINIFY
+        </span>
+      </div>
     </div>
   </div>
-</div>
+</section>
