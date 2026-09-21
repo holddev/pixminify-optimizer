@@ -10,11 +10,11 @@ interface Props {
 
 export function QuantizeControls({ quantize }: Props) {
   return (
-    <div class="rounded-xl bg-white/3 border border-white/8 p-3.5 space-y-3 transition-colors hover:border-white/12">
+    <div class="glass-inspector-section space-y-3">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <PaletteIcon class="size-3.5 text-emerald-400/90" />
-          <span class="text-xs font-medium text-slate-200">Reducir Paleta</span>
+          <PaletteIcon class="size-3.5 text-primary" />
+          <span class="text-xs font-medium text-text-primary">Reducir Paleta</span>
         </div>
         <Toggle
           label=""
@@ -24,7 +24,7 @@ export function QuantizeControls({ quantize }: Props) {
       </div>
 
       {quantize.enabled && (
-        <div class="space-y-3 pt-2.5 border-t border-white/6">
+        <div class="space-y-3 pt-2.5 border-t border-border-subtle">
           <Slider
             label="Máximo de Colores"
             value={quantize.maxColors}

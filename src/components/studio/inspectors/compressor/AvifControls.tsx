@@ -15,7 +15,7 @@ interface Props {
 export function AvifControls({ avif, hasAlpha }: Props) {
   return (
     <div class="space-y-3.5">
-      <div class="space-y-3 p-3.5 rounded-xl bg-white/3 border border-white/8">
+      <div class="glass-inspector-section space-y-3">
         <Toggle
           label="Sin Pérdida"
           checked={avif.lossless}

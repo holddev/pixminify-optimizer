@@ -6,6 +6,7 @@ import { updateWebpOption } from "../../../../lib/stores/index";
 import type { WebpFormatOptions } from "../../../../types";
 import { Settings2Icon } from "lucide-preact";
 import { cn } from "../../../../lib/utils";
+import { Input } from "../../../ui/Input";
 
 interface Props {
   webp: WebpFormatOptions;
@@ -15,7 +16,7 @@ interface Props {
 export function WebpControls({ webp, hasAlpha }: Props) {
   return (
     <div class="space-y-3.5">
-      <div class="space-y-3 p-3.5 rounded-xl bg-white/3 border border-white/8">
+      <div class="glass-inspector-section space-y-3">
         <Toggle
           label="Sin Pérdida"
           checked={webp.lossless}
@@ -62,10 +63,10 @@ export function WebpControls({ webp, hasAlpha }: Props) {
               onChange={(v) => updateWebpOption("filter_strength", v)}
             />
             <div class="space-y-1.5">
-              <label class="text-[10px] font-mono text-slate-400">
+              <label class="text-[10px] font-mono text-editorial">
                 Tamaño Objetivo KB
               </label>
-              <input
+              <Input
                 type="number"
                 min={0}
                 value={webp.target_size}
@@ -75,7 +76,6 @@ export function WebpControls({ webp, hasAlpha }: Props) {
                     Math.max(0, Number((e.target as HTMLInputElement).value) || 0)
                   )
                 }
-                class="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-slate-200 font-mono focus:border-emerald-500/40 focus:outline-none"
               />
             </div>
           </>

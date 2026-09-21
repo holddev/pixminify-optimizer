@@ -1,7 +1,6 @@
 import { Toggle } from "../../../ui/Toggle";
 import { Select } from "../../../ui/Select";
 import { Input } from "../../../ui/Input";
-import { Button } from "../../../ui/Button";
 import { updateResizeOption } from "../../../../lib/stores/index";
 import type { ResizeOptions } from "../../../../types";
 import { Maximize2Icon, Link2Icon, UnlinkIcon } from "lucide-preact";
@@ -25,11 +24,11 @@ export function ResizeControls({
   onPresetScale,
 }: Props) {
   return (
-    <div class="rounded-xl bg-white/3 border border-white/8 p-3.5 space-y-3 transition-colors hover:border-white/12">
+    <div class="glass-inspector-section space-y-3 ">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <Maximize2Icon class="size-3.5 text-emerald-400/90" />
-          <span class="text-xs font-medium text-slate-200">Dimensiones</span>
+          <Maximize2Icon class="size-3.5 text-primary" />
+          <span class="text-xs font-medium text-text-primary">Dimensiones</span>
         </div>
         <Toggle
           label=""
@@ -39,7 +38,7 @@ export function ResizeControls({
       </div>
 
       {resize.enabled && (
-        <div class="space-y-3 pt-2.5 border-t border-white/6">
+        <div class="space-y-3 pt-2.5 border-t border-border-subtle">
           {/* Width & Height + Aspect Ratio Lock */}
           <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
             <Input
@@ -65,8 +64,8 @@ export function ResizeControls({
               class={cn(
                 "p-2 mb-0.5 rounded-lg border text-xs transition-all cursor-pointer",
                 resize.maintainAspectRatio
-                  ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
-                  : "bg-white/4 border-white/8 text-slate-500 hover:text-slate-300"
+                  ? "bg-primary/15 border-primary/30 text-primary"
+                  : "bg-card/40 border-white/10 text-editorial/60 hover:text-editorial"
               )}
             >
               {resize.maintainAspectRatio ? (
@@ -95,16 +94,13 @@ export function ResizeControls({
               { label: "75%", val: 0.75 },
               { label: "100%", val: 1.0 },
             ].map((preset) => (
-              <Button
+              <button
                 key={preset.label}
-                type="button"
-                variant="subtle"
-                size="xs"
                 onClick={() => onPresetScale(preset.val)}
-                class="flex-1"
+                class="w-full rounded-md text-xs px-2 py-1 bg-primary/50 hover:bg-primary/40 cursor-pointer"
               >
                 {preset.label}
-              </Button>
+              </button>
             ))}
           </div>
 
@@ -138,7 +134,8 @@ export function ResizeControls({
             />
           </div>
         </div>
-      )}
-    </div>
+      )
+      }
+    </div >
   );
 }
