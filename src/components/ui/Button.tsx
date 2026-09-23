@@ -1,26 +1,118 @@
 import type { ComponentChildren, JSX } from "preact";
+import { cn } from "../../lib/utils";
 
-export type ButtonVariant =
+export type ButtonVariant = "solid" | "outline" | "ghost" | "soft" | "fill";
+
+export type ButtonColor =
   | "primary"
-  | "glass"
-  | "liquidglass"
+  | "destructive"
+  | "warning"
+  | "info"
   | "editorial"
-  | "obsidian"
-  | "outline"
-  | "ghost";
+  | "neutral";
 
-export type ButtonShape = "full" | "md";
-export type ButtonSize = "sm" | "md" | "lg" | "icon";
-export type IconPosition = "left" | "right";
+export type ButtonFillDirection =
+  | "up"
+  | "down"
+  | "left"
+  | "right"
+  | "center"
+  | "diagonal";
+
+export type ButtonShape = "rounded" | "pill" | "square";
+
+const BUTTON_STYLES: Record<
+  Exclude<ButtonVariant, "fill">,
+  Record<ButtonColor, string>
+> = {
+  solid: {
+    primary:
+      "bg-primary text-on-primary font-bold shadow-[0_0_18px_rgba(61,187,154,0.35)] hover:bg-primary-hover hover:shadow-[0_0_26px_rgba(61,187,154,0.5)] active:bg-primary-hover",
+    destructive:
+      "bg-destructive text-on-destructive font-bold shadow-[0_0_18px_rgba(199,92,92,0.3)] hover:bg-destructive-hover active:opacity-90",
+    warning:
+      "bg-warning text-on-warning font-bold shadow-[0_0_18px_rgba(201,169,97,0.3)] hover:bg-warning-hover active:opacity-90",
+    info:
+      "bg-info text-on-info font-bold shadow-[0_0_18px_rgba(91,146,184,0.3)] hover:bg-info-hover active:opacity-90",
+    editorial:
+      "bg-editorial text-on-editorial font-bold shadow-md hover:bg-white active:bg-editorial/90",
+    neutral:
+      "bg-card border border-white/10 text-editorial hover:border-primary/40 hover:text-primary active:scale-95",
+  },
+  outline: {
+    primary:
+      "bg-transparent border border-primary/40 text-primary hover:bg-primary/10 hover:border-primary active:bg-primary/20",
+    destructive:
+      "bg-transparent border border-destructive/40 text-destructive hover:bg-destructive/10 hover:border-destructive active:bg-destructive/20",
+    warning:
+      "bg-transparent border border-warning/40 text-warning hover:bg-warning/10 hover:border-warning active:bg-warning/20",
+    info:
+      "bg-transparent border border-info/40 text-info hover:bg-info/10 hover:border-info active:bg-info/20",
+    editorial:
+      "bg-transparent border border-white/20 text-editorial hover:bg-white/5 hover:border-editorial active:bg-white/10",
+    neutral:
+      "bg-transparent border border-white/10 text-editorial/70 hover:text-editorial hover:border-white/25 active:bg-white/5",
+  },
+  ghost: {
+    primary:
+      "bg-transparent text-primary hover:bg-primary/10 active:bg-primary/20",
+    destructive:
+      "bg-transparent text-destructive hover:bg-destructive/10 active:bg-destructive/20",
+    warning:
+      "bg-transparent text-warning hover:bg-warning/10 active:bg-warning/20",
+    info:
+      "bg-transparent text-info hover:bg-info/10 active:bg-info/20",
+    editorial:
+      "bg-transparent text-editorial/80 hover:text-editorial hover:bg-white/5 active:bg-white/10",
+    neutral:
+      "bg-transparent text-editorial/70 hover:text-editorial hover:bg-white/5 active:bg-white/10",
+  },
+  soft: {
+    primary:
+      "bg-primary/15 text-primary border border-primary/20 hover:bg-primary/25 hover:border-primary/40",
+    destructive:
+      "bg-destructive/15 text-destructive border border-destructive/20 hover:bg-destructive/25 hover:border-destructive/40",
+    warning:
+      "bg-warning/15 text-warning border border-warning/20 hover:bg-warning/25 hover:border-warning/40",
+    info:
+      "bg-info/15 text-info border border-info/20 hover:bg-info/25 hover:border-info/40",
+    editorial:
+      "bg-white/5 text-editorial border border-white/10 hover:bg-white/10 hover:border-white/20",
+    neutral:
+      "bg-white/[0.04] text-editorial/80 border border-white/5 hover:bg-white/[0.08]",
+  },
+};
+
+const SHAPES: Record<ButtonShape, string> = {
+  rounded: "rounded-lg",
+  pill: "rounded-full",
+  square: "rounded-none",
+};
 
 export interface ButtonProps {
+  /**
+   * Tipo de variante de botón
+   * @default "solid"
+   */
   variant?: ButtonVariant;
+  /**
+   * Paleta cromática
+   * @default "primary"
+   */
+  color?: ButtonColor;
+  /**
+   * Dirección de deslizamiento para la variante "fill"
+   * @default "up"
+   */
+  fillDirection?: ButtonFillDirection;
+  /**
+   * Geometría del borde (rounded-lg, rounded-full, rounded-none)
+   * @default "rounded"
+   */
   shape?: ButtonShape;
-  size?: ButtonSize;
-  icon?: any;
-  iconPosition?: IconPosition;
-  iconOnly?: boolean;
-  iconClass?: string;
+  /**
+   * Si se define, renderiza una etiqueta <a>
+   */
   href?: string;
   onClick?: (e: JSX.TargetedMouseEvent<HTMLButtonElement | HTMLAnchorElement>) => void;
   className?: string;
@@ -32,16 +124,14 @@ export interface ButtonProps {
   target?: string;
   rel?: string;
   children?: ComponentChildren;
+  [key: string]: any;
 }
 
 export function Button({
-  variant = "primary",
-  shape = "full",
-  size = "md",
-  icon,
-  iconPosition = "left",
-  iconOnly = false,
-  iconClass = "",
+  variant = "solid",
+  color = "primary",
+  fillDirection = "up",
+  shape = "rounded",
   href,
   onClick,
   className,
@@ -55,225 +145,66 @@ export function Button({
   children,
   ...rest
 }: ButtonProps) {
-  const isGlass = variant === "glass" || variant === "liquidglass";
-  const isIconButton = size === "icon" || iconOnly || (!children && Boolean(icon));
-  const isRight = iconPosition === "right";
-  const extraClasses = className || classProp || "";
+  const shapeClass = SHAPES[shape] || SHAPES.rounded;
 
-  // Formas geométricas
-  const shapeCls = shape === "full" ? "rounded-full" : "rounded-xl";
-
-  // Dimensiones del botón
-  const sizeMap = {
-    sm: {
-      btn: "h-9",
-      iconBox: "w-9 h-9",
-      iconDefault: "size-4",
-      expandIdle: "w-9",
-      textLeft: "pl-3 pr-4",
-      textRight: "pl-4 pr-3",
-      textSize: "text-xs",
-    },
-    md: {
-      btn: "h-11",
-      iconBox: "w-11 h-11",
-      iconDefault: "size-4.5",
-      expandIdle: "w-11",
-      textLeft: "pl-3.5 pr-5",
-      textRight: "pl-5 pr-3.5",
-      textSize: "text-sm",
-    },
-    lg: {
-      btn: "h-13",
-      iconBox: "w-13 h-13",
-      iconDefault: "size-5",
-      expandIdle: "w-13",
-      textLeft: "pl-4 pr-6",
-      textRight: "pl-6 pr-4",
-      textSize: "text-base",
-    },
-    icon: {
-      btn: "w-9 h-9",
-      iconBox: "w-9 h-9",
-      iconDefault: "size-4",
-      expandIdle: "w-11",
-      textLeft: "",
-      textRight: "",
-      textSize: "text-sm",
-    },
-  };
-
-  const currentSize = isIconButton ? sizeMap.icon : sizeMap[size as "sm" | "md" | "lg"] || sizeMap.md;
-
-  // Renderizar icono dinámicamente (admite componente o JSX Node)
-  const renderIcon = (sizeFallback: string) => {
-    if (!icon) return null;
-    if (typeof icon === "function") {
-      const IconComponent = icon;
-      return <IconComponent class={`${sizeFallback} ${iconClass}`.trim()} />;
-    }
-    return icon;
-  };
-
-  // ═══════════════════════════════════════════════════════════════
-  // 1. MODO: BOTÓN SOLO ÍCONO (ej: .liquid-glass-btn-icon)
-  // Al hacer hover, sube hacia arriba (-translate-y-0.5) con glow y realce
-  // ═══════════════════════════════════════════════════════════════
-  if (isIconButton) {
-    const iconVariantStyles = {
-      primary:
-        "bg-primary text-obsidian border border-primary/50 shadow-[0_0_20px_var(--color-primary-glow)] hover:bg-primary-hover hover:-translate-y-0.5 hover:shadow-[0_0_30px_var(--color-primary-glow)]",
-      glass:
-        "bg-editorial/[0.07] border border-editorial/15 text-editorial shadow-[inset_0_1px_0_0_rgba(255,255,255,0.22)] backdrop-blur-xl hover:bg-editorial/[0.15] hover:border-editorial/30 hover:text-primary hover:-translate-y-0.5 hover:shadow-[inset_0_1px_1px_0_rgba(255,255,255,0.35),0_8px_24px_rgba(0,0,0,0.3)]",
-      liquidglass:
-        "bg-editorial/[0.07] border border-editorial/15 text-editorial shadow-[inset_0_1px_0_0_rgba(255,255,255,0.22)] backdrop-blur-xl hover:bg-editorial/[0.15] hover:border-editorial/30 hover:text-primary hover:-translate-y-0.5 hover:shadow-[inset_0_1px_1px_0_rgba(255,255,255,0.35),0_8px_24px_rgba(0,0,0,0.3)]",
-      editorial:
-        "bg-editorial text-obsidian border border-black/10 shadow-md hover:-translate-y-0.5 hover:bg-editorial hover:shadow-lg",
-      obsidian:
-        "bg-obsidian border border-editorial/15 text-text-muted hover:text-primary hover:-translate-y-0.5 hover:border-primary/50 hover:bg-editorial/[0.06]",
-      outline:
-        "bg-transparent border border-editorial/20 text-editorial hover:-translate-y-0.5 hover:border-primary hover:text-primary hover:bg-editorial/[0.05]",
-      ghost:
-        "bg-transparent text-text-muted hover:-translate-y-0.5 hover:text-editorial hover:bg-editorial/[0.08]",
-    };
-
-    const iconStyle = isGlass ? iconVariantStyles.glass : iconVariantStyles[variant] || iconVariantStyles.primary;
-
-    const commonClasses = `inline-flex items-center justify-center select-none cursor-pointer transition-all duration-200 ease-out active:scale-95 active:translate-y-0 disabled:opacity-50 disabled:pointer-events-none disabled:transform-none ${shapeCls} ${currentSize.btn} ${iconStyle} ${extraClasses}`.trim();
-
-    if (href) {
-      return (
-        <a href={href} id={id} title={title} target={target} rel={rel} class={commonClasses} onClick={onClick} {...rest}>
-          {renderIcon(currentSize.iconDefault)}
-          {children}
-        </a>
-      );
-    }
-
-    return (
-      <button type={type} id={id} title={title} disabled={disabled} class={commonClasses} onClick={onClick} {...rest}>
-        {renderIcon(currentSize.iconDefault)}
-        {children}
-      </button>
+  let variantClass = "";
+  if (variant === "fill") {
+    variantClass = cn(
+      "btn-fill border bg-transparent font-medium",
+      `dir-${fillDirection}`,
+      `color-${color}`
     );
+  } else {
+    variantClass = BUTTON_STYLES[variant]?.[color] || BUTTON_STYLES.solid.primary;
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  // 2. MODO: BOTÓN CON TEXTO (+ ICONO CON EFECTO DE EXPANSIÓN)
-  // ═══════════════════════════════════════════════════════════════
-  const variantStyles = {
-    primary: {
-      container:
-        "bg-deep-emerald/90 border border-primary/40 text-text-emerald shadow-[0_0_20px_rgba(61,187,154,0.2)] hover:border-primary hover:shadow-[0_0_35px_var(--color-primary-glow)] hover:-translate-y-0.5",
-      expand: "bg-primary shadow-[0_0_25px_var(--color-primary-glow)]",
-      iconColor: "text-obsidian group-hover:text-obsidian",
-      textIdle: "text-text-emerald font-bold",
-      textHover: "group-hover:text-obsidian",
-    },
-    glass: {
-      container:
-        "bg-editorial/[0.07] backdrop-blur-xl border border-editorial/15 text-editorial shadow-[inset_0_1px_0_0_rgba(255,255,255,0.22)] hover:border-primary/40 hover:shadow-[inset_0_1px_1px_0_rgba(255,255,255,0.35),0_0_30px_var(--color-primary-glow)] hover:-translate-y-0.5",
-      expand:
-        "bg-primary/25 border-primary/30 group-hover:bg-primary/30 backdrop-blur-md shadow-[0_0_25px_var(--color-primary-glow)]",
-      iconColor: "text-primary group-hover:text-editorial",
-      textIdle: "text-editorial/95 font-semibold",
-      textHover: "group-hover:text-editorial",
-    },
-    liquidglass: {
-      container:
-        "bg-editorial/[0.07] backdrop-blur-xl border border-editorial/15 text-editorial shadow-[inset_0_1px_0_0_rgba(255,255,255,0.22)] hover:border-primary/40 hover:shadow-[inset_0_1px_1px_0_rgba(255,255,255,0.35),0_0_30px_var(--color-primary-glow)] hover:-translate-y-0.5",
-      expand:
-        "bg-primary/25 border-primary/30 group-hover:bg-primary/30 backdrop-blur-md shadow-[0_0_25px_var(--color-primary-glow)]",
-      iconColor: "text-primary group-hover:text-editorial",
-      textIdle: "text-editorial/95 font-semibold",
-      textHover: "group-hover:text-editorial",
-    },
-    editorial: {
-      container:
-        "bg-editorial text-obsidian border border-black/10 shadow-md hover:shadow-lg hover:-translate-y-0.5",
-      expand: "bg-obsidian",
-      iconColor: "text-primary group-hover:text-primary",
-      textIdle: "text-obsidian font-bold",
-      textHover: "group-hover:text-editorial",
-    },
-    obsidian: {
-      container:
-        "bg-obsidian border border-editorial/15 text-editorial shadow-xl hover:border-primary/50 hover:-translate-y-0.5",
-      expand: "bg-editorial/[0.1] group-hover:bg-primary shadow-[0_0_25px_var(--color-primary-glow)]",
-      iconColor: "text-primary group-hover:text-obsidian",
-      textIdle: "text-editorial font-semibold",
-      textHover: "group-hover:text-obsidian font-bold",
-    },
-    outline: {
-      container:
-        "bg-transparent border border-editorial/25 text-editorial hover:border-primary hover:-translate-y-0.5",
-      expand: "bg-editorial/[0.12] group-hover:bg-editorial/[0.2]",
-      iconColor: "text-primary group-hover:text-primary",
-      textIdle: "text-editorial",
-      textHover: "group-hover:text-editorial",
-    },
-    ghost: {
-      container:
-        "bg-transparent text-text-muted hover:text-editorial hover:bg-editorial/[0.08] hover:-translate-y-0.5",
-      expand: "bg-editorial/[0.06]",
-      iconColor: "text-primary",
-      textIdle: "text-text-muted",
-      textHover: "group-hover:text-editorial",
-    },
-  };
-
-  const currentVariant = isGlass ? variantStyles.glass : variantStyles[variant] || variantStyles.primary;
-
-  const commonClasses = `group relative inline-flex items-center select-none cursor-pointer overflow-hidden transition-all duration-300 font-display font-medium active:scale-95 active:translate-y-0 disabled:opacity-50 disabled:pointer-events-none disabled:transform-none ${shapeCls} ${currentSize.btn} ${currentVariant.container} ${extraClasses}`.trim();
-
-  const content = (
-    <>
-      {/* Capa expansiva de fondo */}
-      <span
-        class={`absolute inset-y-0 h-full pointer-events-none transition-all duration-400 ease-[cubic-bezier(0.23,1,0.32,1)] z-0 ${isRight ? "right-0" : "left-0"
-          } ${shapeCls} ${currentVariant.expand} ${icon ? currentSize.expandIdle : "w-0 opacity-0"} group-hover:w-full group-hover:opacity-100`}
-        aria-hidden="true"
-      />
-
-      {/* Icono a la izquierda */}
-      {!isRight && icon && (
-        <span
-          class={`relative z-10 flex items-center justify-center shrink-0 pointer-events-none transition-transform duration-300 group-hover:scale-105 ${currentSize.iconBox} ${currentVariant.iconColor}`}
-        >
-          {renderIcon(currentSize.iconDefault)}
-        </span>
-      )}
-
-      {/* Texto */}
-      <span
-        class={`relative z-10 pointer-events-none transition-colors duration-300 tracking-tight leading-none whitespace-nowrap ${isRight ? currentSize.textRight : currentSize.textLeft
-          } ${currentSize.textSize} ${currentVariant.textIdle} ${currentVariant.textHover}`}
-      >
-        {children}
-      </span>
-
-      {/* Icono a la derecha */}
-      {isRight && icon && (
-        <span
-          class={`relative z-10 flex items-center justify-center shrink-0 ml-auto pointer-events-none transition-transform duration-300 group-hover:scale-105 ${currentSize.iconBox} ${currentVariant.iconColor}`}
-        >
-          {renderIcon(currentSize.iconDefault)}
-        </span>
-      )}
-    </>
+  // Padding por defecto px-3 py-1.5, sin h ni w fijos
+  const baseClasses = cn(
+    "inline-flex items-center justify-center gap-2 select-none cursor-pointer transition-all duration-200 ease-out font-display text-xs px-3 py-1.5 active:scale-95 disabled:opacity-50 disabled:pointer-events-none disabled:transform-none outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+    shapeClass,
+    variantClass,
+    className,
+    classProp
   );
+
+  const renderedContent =
+    variant === "fill" ? (
+      <>
+        <span class="fill-layer" aria-hidden="true" />
+        <span class="fill-content">{children}</span>
+      </>
+    ) : (
+      children
+    );
 
   if (href) {
     return (
-      <a href={href} id={id} title={title} target={target} rel={rel} class={commonClasses} onClick={onClick} {...rest}>
-        {content}
+      <a
+        href={href}
+        id={id}
+        title={title}
+        target={target}
+        rel={rel}
+        class={baseClasses}
+        onClick={onClick}
+        {...rest}
+      >
+        {renderedContent}
       </a>
     );
   }
 
   return (
-    <button type={type} id={id} title={title} disabled={disabled} class={commonClasses} onClick={onClick} {...rest}>
-      {content}
+    <button
+      type={type}
+      id={id}
+      title={title}
+      disabled={disabled}
+      class={baseClasses}
+      onClick={onClick}
+      {...rest}
+    >
+      {renderedContent}
     </button>
   );
 }
