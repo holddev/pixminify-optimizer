@@ -31,22 +31,19 @@ export function Toggle({
   checked,
   onChange,
   class: className,
-  color = "emerald",
 }: Props) {
-  const styles = COLOR_STYLES[color] || COLOR_STYLES.emerald;
-
   return (
     <label
       class={cn(
-        "py-0.5 flex items-center justify-between gap-3 cursor-pointer group select-none",
+        "py-1 flex items-center justify-between gap-3 cursor-pointer group select-none",
         className
       )}
     >
       <div class="flex flex-col">
         <span
           class={cn(
-            "text-[10px]  font-mono font-medium transition-colors",
-            checked ? styles.activeText : "text-slate-400 group-hover:text-slate-300"
+            "text-xs font-mono font-medium transition-colors",
+            checked ? "text-editorial/95 font-semibold" : "text-editorial/75 group-hover:text-editorial"
           )}
         >
           {label}
@@ -60,22 +57,22 @@ export function Toggle({
           onChange={(e) => onChange((e.target as HTMLInputElement).checked)}
           class="sr-only peer"
         />
-        {/* Track */}
+        {/* Track: bg-card/60 -> active bg-primary */}
         <div
           class={cn(
-            "w-8 h-4.5 rounded-full transition-all duration-200 border",
+            "w-9 h-5 rounded-full transition-all duration-200 border",
             checked
-              ? styles.activeTrack
-              : "bg-white/4 border-white/10 group-hover:border-white/20"
+              ? "bg-primary border-primary shadow-[0_0_12px_rgba(61,187,154,0.4)]"
+              : "bg-card/60 border-white/15 group-hover:border-white/25"
           )}
         />
         {/* Thumb */}
         <div
           class={cn(
-            "absolute top-[3px] w-3 h-3 rounded-full transition-all duration-200",
+            "absolute top-[3px] w-3.5 h-3.5 rounded-full transition-all duration-200 shadow-sm",
             checked
-              ? "left-[17px] " + styles.activeThumb
-              : "left-[3px] bg-slate-500 group-hover:bg-slate-400"
+              ? "left-[19px] bg-white shadow-[0_0_6px_rgba(255,255,255,0.6)]"
+              : "left-[3px] bg-editorial/60 group-hover:bg-editorial"
           )}
         />
       </div>

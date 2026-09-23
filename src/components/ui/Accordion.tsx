@@ -31,10 +31,10 @@ export function Accordion({
           {Icon && (
             <Icon class={cn(
               "size-3.5 transition-colors",
-              isOpen ? "text-emerald-400" : "text-slate-500 group-hover:text-slate-300"
+              isOpen ? "text-primary" : "text-editorial/60 group-hover:text-editorial"
             )} />
           )}
-          <span class="text-xs font-mono font-medium text-slate-300 group-hover:text-white transition-colors">
+          <span class="text-xs font-mono font-medium text-editorial/80 group-hover:text-editorial transition-colors">
             {title}
           </span>
         </div>
@@ -42,15 +42,15 @@ export function Accordion({
         <div class="flex items-center gap-2">
           <ChevronDownIcon
             class={cn(
-              "size-3.5 text-slate-500 transition-transform duration-200 group-hover:text-slate-300",
-              isOpen && "rotate-180 text-emerald-400"
+              "size-3.5 text-editorial/60 transition-transform duration-200 group-hover:text-editorial",
+              isOpen && "rotate-180 text-primary"
             )}
           />
         </div>
       </button>
 
       {isOpen && (
-        <div class="p-3.5 rounded-xl bg-white/3 space-y-3.5 transition-all">
+        <div class="p-3.5 rounded-xl bg-card/40 border border-white/5 space-y-3.5 transition-all">
           {children}
         </div>
       )}

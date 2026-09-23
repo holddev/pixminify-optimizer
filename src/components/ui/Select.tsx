@@ -33,7 +33,7 @@ export function Select({
   return (
     <div class={cn("space-y-1.5 group/select", className)}>
       {label && (
-        <label class="text-[10px] font-mono text-slate-400 group-hover/select:text-slate-300 transition-colors block">
+        <label class="text-[10px] font-mono text-editorial/80 group-hover/select:text-editorial transition-colors block">
           {label}
         </label>
       )}
@@ -42,21 +42,20 @@ export function Select({
           value={value}
           onChange={(e) => onChange((e.target as HTMLSelectElement).value)}
           class={cn(
-            "w-full rounded-md font-mono text-slate-200 focus:outline-none transition-all duration-200 cursor-pointer appearance-none",
+            "w-full rounded-md font-mono text-editorial/90 focus:outline-none transition-all duration-200 cursor-pointer appearance-none",
             // Sizes
             size === "sm" && "pl-2.5 pr-7 py-1.5 text-xs",
-            size === "md" && "pl-2 pr-8 py-2 text-xs",
-            // Variants - Mejorados
+            size === "md" && "pl-2.5 pr-8 py-2 text-xs",
+            // Variants
             variant === "primary" && [
-              "bg-emerald-600/90",
-              "border border-emerald-400/40 text-white font-medium shadow-[0_0_15px_rgba(16,185,129,0.15)]",
-              "hover:bg-emerald-600 hover:border-emerald-300/60 hover:shadow-[0_0_20px_rgba(16,185,129,0.25)]",
-              "focus:border-emerald-300 focus:ring-2 focus:ring-emerald-400/30",
+              "bg-primary/20 border border-primary/50 text-editorial/95 font-semibold shadow-[0_0_15px_rgba(61,187,154,0.18)]",
+              "hover:bg-primary/30 hover:border-primary/70",
+              "focus:border-primary focus:ring-2 focus:ring-primary/25",
             ],
             variant === "outline" && [
-              "bg-black/40 border border-white/10",
-              "hover:border-white/20 hover:bg-black/60",
-              "focus:border-emerald-500/40 focus:ring-1 focus:ring-emerald-500/20",
+              "bg-card/40 border border-white/10 text-editorial/90",
+              "hover:border-white/20 hover:bg-card/60",
+              "focus:border-primary/50 focus:ring-1 focus:ring-primary/20",
             ],
             selectClass
           )}
@@ -66,7 +65,7 @@ export function Select({
               <option
                 key={opt.value}
                 value={opt.value}
-                class="bg-[#050B08] text-slate-200 font-mono py-2"
+                class="bg-[#1f201f] text-editorial font-mono py-2"
               >
                 {opt.label}
               </option>
@@ -76,7 +75,7 @@ export function Select({
         <div
           class={cn(
             "pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 transition-colors",
-            variant === "primary" ? "text-white/90" : "text-slate-400 group-hover/select:text-slate-200"
+            variant === "primary" ? "text-primary" : "text-editorial/60 group-hover/select:text-editorial"
           )}
         >
           <ChevronDownIcon class={size === "sm" ? "size-3" : "size-3.5"} />
