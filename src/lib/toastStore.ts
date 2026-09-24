@@ -22,11 +22,14 @@ export function showToast(
 ): string {
   const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
+  // Default duration is 2500ms
+  const resolvedDuration = duration !== undefined ? duration : 2500;
+
   const newToast: ToastItem = {
     id,
     variant,
     title,
-    duration: duration || 2000,
+    duration: resolvedDuration,
     createdAt: Date.now(),
   };
 
@@ -39,6 +42,16 @@ export function showToast(
   }
 
   return id;
+}
+
+/**
+ * Update an existing toast by ID.
+ */
+export function updateToast(
+  id: string,
+  updates: Partial<Omit<ToastItem, "id">>
+): void {
+  toasts.value = toasts.value.map((t) => (t.id === id ? { ...t, ...updates } : t));
 }
 
 /**
@@ -74,6 +87,8 @@ export const toast = {
   error: (title: string, duration?: number) =>
     showToast("error", title, duration),
 
+  update: updateToast,
   dismiss: dismissToast,
   clear: clearToasts,
 };
+
