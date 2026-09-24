@@ -99,7 +99,8 @@ export function SingleToast({ item }: { item: ToastItem }) {
   return (
     <div
       class={cn(
-        "relative w-full max-w-md overflow-hidden rounded-lg border backdrop-blur-2xl bg-obsidian/95 p-3 transition-all duration-300 animate-fade-up shadow-xl",
+        "relative w-full max-w-full sm:max-w-md overflow-hidden rounded-xl border backdrop-blur-xl bg-obsidian/95 p-2.5 sm:p-3 shadow-xl",
+        "animate-[fade-up_0.18s_cubic-bezier(0.16,1,0.3,1)_forwards] transition-[transform,opacity] duration-200 will-change-[transform,opacity]",
         config.borderColor,
         config.glowShadow
       )}
@@ -107,7 +108,7 @@ export function SingleToast({ item }: { item: ToastItem }) {
       <HexagonPattern variant={item.variant} />
 
       {/* Card Content */}
-      <div class="relative z-50 flex items-center gap-2">
+      <div class="relative z-50 flex items-center gap-2 sm:gap-2.5 min-w-0">
         {/* Left Icon Badge */}
         <div class="relative flex-shrink-0">
           <div
@@ -118,14 +119,14 @@ export function SingleToast({ item }: { item: ToastItem }) {
           />
           <div
             class={cn(
-              "relative p-1.5 rounded-md border flex items-center justify-center transition-transform duration-300",
+              "relative p-1.5 sm:p-2 rounded-lg border flex items-center justify-center transition-transform duration-300",
               config.iconBg,
               config.iconBorder
             )}
           >
             <IconComponent
               class={cn(
-                "size-4",
+                "size-3.5 sm:size-4",
                 config.iconColor,
                 item.variant === "loading" && "animate-spin"
               )}
@@ -134,9 +135,9 @@ export function SingleToast({ item }: { item: ToastItem }) {
         </div>
 
         {/* Text Title */}
-        <div class="flex-1 pr-6">
+        <div class="flex-1 min-w-0 pr-5 sm:pr-6">
           {item.title && (
-            <p class="text-text-secondary text-xs sm:text-sm leading-relaxed font-normal">
+            <p class="text-text-secondary text-xs sm:text-sm leading-snug sm:leading-relaxed font-normal break-words">
               {item.title}
             </p>
           )}
@@ -147,15 +148,15 @@ export function SingleToast({ item }: { item: ToastItem }) {
           type="button"
           onClick={() => dismissToast(item.id)}
           aria-label="Cerrar notificación"
-          class="absolute top-0 right-0 p-1 text-text-muted hover:text-text-primary transition-colors rounded-lg cursor-pointer"
+          class="absolute -top-0.5 -right-0.5 sm:top-0 sm:right-0 p-1.5 sm:p-1 text-text-muted hover:text-text-primary active:scale-90 transition-all rounded-lg cursor-pointer touch-manipulation"
         >
-          <XIcon class="size-4" />
+          <XIcon class="size-3.5 sm:size-4" />
         </button>
       </div>
 
       {/* Bottom Progress Bar */}
       {duration > 0 && (
-        <div class="relative z-10 w-full h-1 bg-white/10 rounded-full overflow-hidden mt-1.5">
+        <div class="relative z-10 w-full h-0.5 sm:h-1 bg-white/10 rounded-full overflow-hidden mt-1.5 sm:mt-2">
           <div
             class={cn(
               "h-full rounded-full animate-toast-progress",
