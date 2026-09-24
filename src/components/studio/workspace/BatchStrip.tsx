@@ -35,7 +35,7 @@ export function BatchStrip({
   return (
     <div
       class={cn(
-        "pr-2 w-full min-w-0 max-w-full flex items-center justify-between gap-2 mb-1 shrink-0 overflow-hidden",
+        "pr-2 w-full min-w-0 max-w-full flex items-center justify-between gap-2 m-1 shrink-0 overflow-hidden",
         className
       )}
     >
@@ -47,7 +47,7 @@ export function BatchStrip({
               e.currentTarget.scrollLeft += e.deltaY;
             }
           }}
-          class="flex-1 min-w-0 max-w-full flex items-center gap-2 overflow-x-auto custom-scrollbar py-0.5 select-none scroll-smooth"
+          class="flex-1 min-w-0 max-w-full flex items-center gap-2 overflow-x-auto custom-scrollbar pt-1 select-none scroll-smooth"
         >
           {images.map((img) => (
             <StripThumbnailItem
