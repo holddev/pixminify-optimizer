@@ -4,44 +4,70 @@ import {
   currentCompressionResult,
   isCompressing,
 } from "../lib/stores/index";
-import type { UploadedImage, CompressorSettings } from "../types";
+import type { UploadedImage, CompressorSettings, CompressionResultState } from "../types";
 import {
   compressSingleImage,
   extractCompressorOptions,
   extractCompressorQuality,
 } from "../services/imageCompressor";
 import { toast } from "../lib/toastStore";
+import { downloadCurrentImage } from "../utils/download";
 
-interface UseImageCompressionProps {
+
+export interface UseImageCompressionProps {
   selectedImage: UploadedImage | null;
   settings: CompressorSettings;
+}
+
+export interface UseImageCompressionResult {
+  compressionResult: CompressionResultState | null;
+  isCompressing: boolean;
+  downloadCurrentImage: () => boolean;
 }
 
 export function useImageCompression({
   selectedImage,
   settings,
-}: UseImageCompressionProps) {
+}: UseImageCompressionProps): UseImageCompressionResult {
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = useRef(0); // incremented on each new task to discard stale results
   const prevImageIdRef = useRef<string | null>(null);
+  const lastBlobUrlRef = useRef<string | null>(null);
 
-  // ── Debounced Compression (300ms) ──────────────────────────────────
+  const cleanupLastBlobUrl = () => {
+    if (lastBlobUrlRef.current) {
+      URL.revokeObjectURL(lastBlobUrlRef.current);
+      lastBlobUrlRef.current = null;
+    }
+  };
+
+  // Revoke blob URL on component unmount
+  useEffect(() => {
+    return () => {
+      cleanupLastBlobUrl();
+    };
+  }, []);
+
+  // ── Debounced Compression ────────
   const settingsKey = JSON.stringify(settings);
 
   useEffect(() => {
     if (!selectedImage) {
+      cleanupLastBlobUrl();
       currentCompressionResult.value = null;
       isCompressing.value = false;
       return;
     }
 
-    // Immediately reset result when switching to a different image
+    // Immediately reset and revoke result when switching to a different image
     if (prevImageIdRef.current !== selectedImage.id) {
       prevImageIdRef.current = selectedImage.id;
+      cleanupLastBlobUrl();
       currentCompressionResult.value = null;
     }
 
     if (settings.format === "original") {
+      cleanupLastBlobUrl();
       currentCompressionResult.value = null;
       isCompressing.value = false;
       return;
@@ -62,6 +88,8 @@ export function useImageCompression({
 
         // Only apply if this is still the latest task
         if (abortRef.current === taskVersion) {
+          cleanupLastBlobUrl();
+          lastBlobUrlRef.current = res.blobUrl;
           currentCompressionResult.value = res;
         } else {
           URL.revokeObjectURL(res.blobUrl);
@@ -76,49 +104,18 @@ export function useImageCompression({
           isCompressing.value = false;
         }
       }
-    }, 300);
+    }, 180);
 
     return () => {
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
     };
   }, [selectedImage?.id, settingsKey]);
 
-  // ── Download Handler ───────────────────────────────────────────────
-  const handleDownload = () => {
-    if (!selectedImage) {
-      toast.error("No hay ninguna imagen seleccionada");
-      return;
-    }
-
-    if (settings.format === "original") {
-      const link = document.createElement("a");
-      link.href = selectedImage.previewUrl;
-      link.download = selectedImage.name;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      toast.success("Descargando imagen original", 2000);
-      return;
-    }
-
-    const res = currentCompressionResult.value;
-    if (!res || !res.blobUrl) {
-      toast.error("No hay resultado de compresión listo");
-      return;
-    }
-    const link = document.createElement("a");
-    link.href = res.blobUrl;
-    const ext =
-      res.format === "jpg" ? "jpg" : res.format === "oxipng" ? "png" : res.format;
-    const originalName = selectedImage?.name || "imagen";
-    link.download = originalName.replace(/\.[^.]+$/, `.${ext}`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast.success("Descarga iniciada", 2000);
-  };
-
   return {
-    handleDownload,
+    compressionResult: currentCompressionResult.value,
+    isCompressing: isCompressing.value,
+    downloadCurrentImage,
   };
 }
+
+export default useImageCompression;
