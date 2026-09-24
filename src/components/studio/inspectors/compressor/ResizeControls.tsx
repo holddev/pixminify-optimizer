@@ -28,7 +28,7 @@ export function ResizeControls({
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
           <Maximize2Icon class="size-3.5 text-primary" />
-          <span class="text-xs font-medium text-text-primary">Dimensiones</span>
+          <span class="text-xs font-medium text-editorial">Dimensiones</span>
         </div>
         <Toggle
           label=""
@@ -96,8 +96,9 @@ export function ResizeControls({
             ].map((preset) => (
               <button
                 key={preset.label}
+                type="button"
                 onClick={() => onPresetScale(preset.val)}
-                class="w-full rounded-md text-xs px-2 py-1 bg-primary/50 hover:bg-primary/40 cursor-pointer"
+                class="w-full rounded-lg text-xs font-mono font-medium py-1 px-1.5 bg-card/80 border border-white/10 text-editorial hover:text-text-primary hover:border-primary/40 hover:bg-primary/10 transition-all cursor-pointer shadow-sm active:scale-95"
               >
                 {preset.label}
               </button>

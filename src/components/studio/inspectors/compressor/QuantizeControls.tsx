@@ -14,7 +14,7 @@ export function QuantizeControls({ quantize }: Props) {
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
           <PaletteIcon class="size-3.5 text-primary" />
-          <span class="text-xs font-medium text-text-primary">Reducir Paleta</span>
+          <span class="text-xs font-medium text-editorial">Reducir Paleta</span>
         </div>
         <Toggle
           label=""
