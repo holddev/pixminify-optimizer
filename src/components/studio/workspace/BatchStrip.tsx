@@ -5,9 +5,7 @@ import {
   selectedImageId,
   selectImage,
   isInspectorOpen,
-  isMobileInspectorOpen,
   toggleInspector,
-  toggleMobileInspector,
 } from "../../../lib/stores/index";
 import { StripThumbnailItem } from "./strip/StripThumbnailItem";
 import { StripActionDock } from "./strip/StripActionDock";
@@ -29,7 +27,6 @@ export function BatchStrip({
   canDownload = true,
 }: BatchStripProps) {
   const activeId = selectedImageId.value;
-  const mobileInspectorOpen = isMobileInspectorOpen.value;
   const inspectorOpen = isInspectorOpen.value;
 
   return (
@@ -72,9 +69,7 @@ export function BatchStrip({
         canDownload={canDownload}
         isCompressing={isCompressing}
         inspectorOpen={inspectorOpen}
-        mobileInspectorOpen={mobileInspectorOpen}
         onToggleInspector={toggleInspector}
-        onToggleMobileInspector={toggleMobileInspector}
       />
     </div>
   );

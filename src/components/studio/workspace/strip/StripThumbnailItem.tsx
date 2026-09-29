@@ -40,7 +40,7 @@ export function StripThumbnailItem({
       <button
         type="button"
         onClick={onSelect}
-        class="size-13 rounded-lg overflow-hidden cursor-pointer shadow-sm block focus-visible:ring-2 focus-visible:ring-primary/50 outline-none"
+        class="size-12.5 rounded-lg overflow-hidden cursor-pointer shadow-sm block focus-visible:ring-2 focus-visible:ring-primary/50 outline-none"
         aria-label={`Seleccionar imagen ${image.name}`}
       >
         <img

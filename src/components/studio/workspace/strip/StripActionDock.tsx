@@ -6,9 +6,7 @@ interface StripActionDockProps {
   canDownload: boolean;
   isCompressing: boolean;
   inspectorOpen: boolean;
-  mobileInspectorOpen: boolean;
   onToggleInspector: () => void;
-  onToggleMobileInspector: () => void;
 }
 
 export function StripActionDock({
@@ -16,9 +14,7 @@ export function StripActionDock({
   canDownload,
   isCompressing,
   inspectorOpen,
-  mobileInspectorOpen,
   onToggleInspector,
-  onToggleMobileInspector,
 }: StripActionDockProps) {
   return (
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -59,36 +55,18 @@ export function StripActionDock({
         </div>
       )}
 
-      {/* Inspector Toggle Buttons */}
+      {/* Inspector Toggle Button (Unified for Mobile & Desktop) */}
       <div class="shrink-0 flex items-center">
-        {/* Desktop Toggle */}
         <Button
           type="button"
           onClick={onToggleInspector}
-          class="p-2.5 hidden md:flex"
+          class="p-2.5"
           variant="solid"
           color={inspectorOpen ? "editorial" : "primary"}
           aria-label={inspectorOpen ? "Cerrar ajustes" : "Abrir ajustes"}
           title={inspectorOpen ? "Cerrar ajustes" : "Abrir ajustes"}
         >
           {inspectorOpen ? (
-            <XIcon class="size-4.5 font-bold" />
-          ) : (
-            <SlidersHorizontalIcon class="size-4.5" />
-          )}
-        </Button>
-
-        {/* Mobile Toggle */}
-        <Button
-          type="button"
-          onClick={onToggleMobileInspector}
-          class="p-2.5 flex md:hidden"
-          variant="solid"
-          color={mobileInspectorOpen ? "editorial" : "primary"}
-          aria-label={mobileInspectorOpen ? "Cerrar ajustes" : "Abrir ajustes"}
-          title={mobileInspectorOpen ? "Cerrar ajustes" : "Abrir ajustes"}
-        >
-          {mobileInspectorOpen ? (
             <XIcon class="size-4.5 font-bold" />
           ) : (
             <SlidersHorizontalIcon class="size-4.5" />
