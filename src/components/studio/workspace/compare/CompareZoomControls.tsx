@@ -15,8 +15,11 @@ export function CompareZoomControls({
 }: CompareZoomControlsProps) {
   return (
     <div
-      class="absolute bottom-3 left-3 z-20 flex items-center gap-2 bg-obsidian/85 border border-border-glass backdrop-blur-xl px-3 py-1.5 rounded-full shadow-[0_8px_24px_rgba(0,0,0,0.5)] pointer-events-auto"
+      data-no-brush
+      class="absolute bottom-3 left-3 z-20 flex items-center gap-2 bg-obsidian/85 border border-border-glass backdrop-blur-xl px-3 py-1.5 rounded-full shadow-[0_8px_24px_rgba(0,0,0,0.5)] pointer-events-auto cursor-default"
       onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+      onPointerMove={(e) => e.stopPropagation()}
     >
       <button
         type="button"
