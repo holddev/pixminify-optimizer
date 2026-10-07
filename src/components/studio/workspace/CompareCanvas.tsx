@@ -1,54 +1,112 @@
+
+import type { Ref } from "preact";
 import { cn } from "../../../lib/utils";
-import { CodeIcon } from "lucide-preact";
 import { useCompareGestures } from "../../../hooks/useCompareGestures";
-import { CompareZoomControls } from "./compare/CompareZoomControls";
+import { useCompareCanvasTools } from "../../../hooks/useCompareCanvasTools";
+import { CompareLayers } from "./compare/CompareLayers";
+import { CompareSplitDivider } from "./compare/CompareSplitDivider";
+import { CompareBrushCursor } from "./compare/CompareBrushCursor";
 import { CompareStatsOverlay } from "./compare/CompareStatsOverlay";
+import { CompareZoomControls } from "./compare/CompareZoomControls";
 
 interface CompareCanvasProps {
   originalSrc: string;
-  resultSrc: string;
+  resultSrc?: string;
+  resultCanvasRef?: Ref<HTMLCanvasElement>;
   originalLabel?: string;
   resultLabel?: string;
   class?: string;
+  originalSize?: number | string;
+  compressedSize?: number | string;
   originalSizeText?: string;
   compressedSizeText?: string;
+  originalBytes?: number;
+  compressedBytes?: number;
   savedPercentText?: string;
   savedPercent?: number;
   isIncrease?: boolean;
+  hasEdits?: boolean;
+  // Interactive Masking & Picking Extensions
+  activeTool?: "none" | "picker" | "erase" | "restore";
+  brushRadius?: number;
+  onColorPicked?: (coords: { imgX: number; imgY: number; clientX: number; clientY: number }) => void;
+  onBrushStroke?: (coords: { imgX: number; imgY: number; radius: number; action: "erase" | "restore" }) => void;
+  onBrushStrokeEnd?: () => void;
 }
 
 export function CompareCanvas({
   originalSrc,
   resultSrc,
+  resultCanvasRef,
   originalLabel = "",
   resultLabel = "",
   class: className,
+  originalSize,
+  compressedSize,
   originalSizeText,
   compressedSizeText,
+  originalBytes,
+  compressedBytes,
   savedPercentText,
   savedPercent,
   isIncrease,
+  hasEdits = false,
+  activeTool = "none",
+  brushRadius = 35,
+  onColorPicked,
+  onBrushStroke,
+  onBrushStrokeEnd,
 }: CompareCanvasProps) {
   const {
     zoom,
     isPanningState,
     isSliderDragging,
+    isSpacePressed,
     containerRef,
     zoomIn,
     zoomOut,
     resetView,
     pointerHandlers,
-  } = useCompareGestures();
+  } = useCompareGestures({ activeTool });
+
+  const {
+    originalImgRef,
+    cursorRef,
+    isHandActive,
+    isInteractivePicker,
+    isInteractiveBrush,
+    pointerEvents,
+  } = useCompareCanvasTools({
+    containerRef,
+    activeTool,
+    brushRadius,
+    isSpacePressed,
+    pointerHandlers,
+    onColorPicked,
+    onBrushStroke,
+    onBrushStrokeEnd,
+  });
 
   return (
     <div
       ref={containerRef}
       class={cn(
         "relative w-full aspect-video rounded-lg overflow-hidden select-none touch-none group/canvas",
-        isPanningState ? "cursor-grabbing" : isSliderDragging ? "cursor-col-resize" : "cursor-grab",
+        // Cursor logic — slider and panning take visual priority
+        isSliderDragging
+          ? "cursor-col-resize"
+          : isPanningState
+            ? "cursor-grabbing"
+            : isHandActive
+              ? "cursor-grab"
+              : isInteractivePicker
+                ? "cursor-crosshair"
+                : isInteractiveBrush
+                  ? "cursor-none"
+                  : "cursor-grab",
         className
       )}
-      {...pointerHandlers}
+      {...pointerEvents}
       style={{
         backgroundImage: "url('/img/checkerboard_small.webp')",
         backgroundRepeat: "repeat",
@@ -58,61 +116,34 @@ export function CompareCanvas({
         WebkitTouchCallout: "none",
       }}
     >
-      {/* Layer 1: Result Image */}
-      <div
-        style={{
-          transform: "translate(var(--pan-x, 0px), var(--pan-y, 0px)) scale(var(--zoom, 1))",
-          transformOrigin: "center center",
-        }}
-        class="absolute inset-0 flex items-center justify-center pointer-events-none will-change-transform"
-      >
-        <img
-          src={resultSrc}
-          alt="Resultado"
-          class="w-full h-full object-contain select-none pointer-events-none"
-          draggable={false}
-          style={{ WebkitTouchCallout: "none" }}
-        />
-      </div>
+      {/* Zero-State Circle Cursor for Erase / Restore Brushes */}
+      <CompareBrushCursor
+        cursorRef={cursorRef}
+        activeTool={activeTool}
+        brushRadius={brushRadius}
+      />
 
-      {/* Layer 2: Original Image */}
-      <div
-        style={{
-          transform: "translate(var(--pan-x, 0px), var(--pan-y, 0px)) scale(var(--zoom, 1))",
-          transformOrigin: "center center",
-          clipPath: "inset(0 calc(100% - var(--clip-pos, 50%)) 0 0)",
-        }}
-        class="absolute inset-0 flex items-center justify-center pointer-events-none will-change-transform"
-      >
-        <img
-          src={originalSrc}
-          alt="Original"
-          class="w-full h-full object-contain select-none pointer-events-none"
-          draggable={false}
-          style={{ WebkitTouchCallout: "none" }}
-        />
-      </div>
+      {/* Comparison Layers: Result + Original with clip-path */}
+      <CompareLayers
+        originalSrc={originalSrc}
+        resultSrc={resultSrc}
+        originalImgRef={originalImgRef}
+        resultCanvasRef={resultCanvasRef}
+        hasEdits={hasEdits}
+        activeTool={activeTool}
+      />
 
       {/* Slider Split Line */}
-      <div
-        class="absolute top-0 bottom-0 bg-editorial z-20 pointer-events-none will-change-[left] -translate-x-1/2 shadow-[0_0_6px_rgba(0,0,0,0.8),0_0_2px_rgba(0,0,0,0.9)]"
-        style={{ left: "var(--slider-pos, 50%)", width: "2px" }}
-      >
-        <div class="slider-drag-line absolute top-0 bottom-0 -left-6 -right-6 cursor-col-resize pointer-events-auto touch-none" />
-        <div
-          class={cn(
-            "slider-drag-handle absolute top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 size-9 rounded-full bg-editorial text-obsidian flex items-center justify-center cursor-col-resize pointer-events-auto z-20 group transition-transform duration-150 touch-none shadow-lg",
-            isSliderDragging ? "scale-115" : "hover:scale-110 active:scale-95"
-          )}
-        >
-          <CodeIcon class="size-4 text-obsidian stroke-[2.2]" />
-        </div>
-      </div>
+      <CompareSplitDivider isDragging={isSliderDragging} />
 
       {/* Stats Overlay */}
       <CompareStatsOverlay
+        originalSize={originalSize}
+        compressedSize={compressedSize}
         originalSizeText={originalSizeText}
         compressedSizeText={compressedSizeText}
+        originalBytes={originalBytes}
+        compressedBytes={compressedBytes}
         savedPercent={savedPercent}
         savedPercentText={savedPercentText}
         isIncrease={isIncrease}
@@ -127,16 +158,23 @@ export function CompareCanvas({
       />
 
       {/* Top image labels */}
-      <div class="absolute top-3 left-3 z-20 pointer-events-none">
-        <span class="px-2.5 py-1 rounded-full text-[10px] font-mono bg-obsidian/80 text-text-secondary border border-border-subtle backdrop-blur-md shadow-sm">
-          {originalLabel}
-        </span>
-      </div>
-      <div class="absolute top-3 right-3 z-20 pointer-events-none">
-        <span class="px-2.5 py-1 rounded-full text-[10px] font-mono bg-primary/15 text-text-emerald border border-primary/30 backdrop-blur-md shadow-sm">
-          {resultLabel}
-        </span>
-      </div>
+      {originalLabel && (
+        <div class="absolute top-3 left-3 z-20 pointer-events-none">
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-mono bg-obsidian/80 text-text-secondary border border-border-subtle backdrop-blur-md shadow-sm">
+            {originalLabel}
+          </span>
+        </div>
+      )}
+      {resultLabel && (
+        <div class="absolute top-3 right-3 z-20 pointer-events-none">
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-mono bg-primary/15 text-text-emerald border border-primary/30 backdrop-blur-md shadow-sm">
+            {resultLabel}
+          </span>
+        </div>
+      )}
+
     </div>
   );
 }
+
+export default CompareCanvas;
