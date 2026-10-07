@@ -3,11 +3,13 @@ import { useState, useRef, useEffect, useCallback } from "preact/hooks";
 interface UseCompareGesturesOptions {
   initialSliderPos?: number;
   initialZoom?: number;
+  activeTool?: "none" | "picker" | "erase" | "restore";
 }
 
 export function useCompareGestures({
   initialSliderPos = 50,
   initialZoom = 1,
+  activeTool = "none",
 }: UseCompareGesturesOptions = {}) {
   // states used for initial render
   const [sliderPos, setSliderPos] = useState(initialSliderPos);
@@ -15,6 +17,36 @@ export function useCompareGestures({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isPanningState, setIsPanningState] = useState(false);
   const [isSliderDragging, setIsSliderDragging] = useState(false);
+  const [isSpacePressed, setIsSpacePressed] = useState(false);
+  const isSpacePressedRef = useRef(false);
+  isSpacePressedRef.current = isSpacePressed;
+
+  // Spacebar panning listener (Photoshop/Figma standard)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.code === "Space" &&
+        !e.repeat &&
+        !(e.target as HTMLElement)?.matches("input, textarea, select")
+      ) {
+        e.preventDefault();
+        setIsSpacePressed(true);
+        isSpacePressedRef.current = true;
+      }
+    };
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.code === "Space") {
+        setIsSpacePressed(false);
+        isSpacePressedRef.current = false;
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+    };
+  }, []);
 
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -170,13 +202,52 @@ export function useCompareGestures({
 
   // ── Multi-Touch & Pointer Drag Handlers ──
   const onPointerDown = (e: PointerEvent) => {
-    // Ignore clicks on control overlays / buttons
-    if (e.target && (e.target as HTMLElement).closest("button")) {
+    // Ignore clicks on control overlays / buttons / toolbars
+    const target = e.target as HTMLElement | null;
+    if (target && (target.closest("button") || target.closest("[data-no-brush]"))) {
       return;
     }
 
     const container = containerRef.current;
     if (!container) return;
+
+    // Check if touching near or on the comparison slider
+    const isSliderElement = Boolean(
+      target?.closest(".slider-drag-handle") ||
+      target?.closest(".slider-drag-line")
+    );
+
+    const rect = container.getBoundingClientRect();
+    const touchX = e.clientX - rect.left;
+    const currentSliderPixelX = (sliderPosRef.current / 100) * rect.width;
+    // Hit tolerance around slider
+    const isNearSlider = Math.abs(touchX - currentSliderPixelX) <= 28;
+
+    // 1. Comparison slider ALWAYS has top priority regardless of active tool!
+    if (isSliderElement || isNearSlider) {
+      activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try {
+        container.setPointerCapture(e.pointerId);
+      } catch (_) { }
+
+      gestureMode.current = "slider";
+      setIsSliderDragging(true);
+      setIsPanningState(false);
+      const pct = Math.max(0, Math.min(100, (touchX / rect.width) * 100));
+      sliderPosRef.current = pct;
+      requestUpdate();
+      return;
+    }
+
+    // 2. Middle-click, Spacebar held, Touch, or Hand tool ("none"):
+    const isMiddleClick = e.button === 1;
+    const isSpacePan = isSpacePressedRef.current;
+    const isHandMode = activeTool === "none";
+
+    // If a tool (Gotero / Borrador / Restaurar) is active, left-click is reserved for the tool!
+    if (!isHandMode && !isSpacePan && !isMiddleClick && e.pointerType !== "touch") {
+      return;
+    }
 
     activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
@@ -206,32 +277,11 @@ export function useCompareGestures({
       }
       lastTapTime.current = now;
 
-      // Check if touching near or on the comparison slider
-      const target = e.target as HTMLElement;
-      const isSliderElement =
-        target.closest(".slider-drag-handle") ||
-        target.closest(".slider-drag-line");
-
-      const rect = container.getBoundingClientRect();
-      const touchX = e.clientX - rect.left;
-      const currentSliderPixelX = (sliderPosRef.current / 100) * rect.width;
-      // Generous 36px touch hit tolerance around the slider line on mobile
-      const isNearSlider = Math.abs(touchX - currentSliderPixelX) <= 36;
-
-      if (isSliderElement || isNearSlider) {
-        gestureMode.current = "slider";
-        setIsSliderDragging(true);
-        setIsPanningState(false);
-        const pct = Math.max(0, Math.min(100, (touchX / rect.width) * 100));
-        sliderPosRef.current = pct;
-        requestUpdate();
-      } else {
-        gestureMode.current = "pan";
-        setIsPanningState(true);
-        setIsSliderDragging(false);
-        panStart.current = { x: e.clientX, y: e.clientY };
-        initialPan.current = { ...panRef.current };
-      }
+      gestureMode.current = "pan";
+      setIsPanningState(true);
+      setIsSliderDragging(false);
+      panStart.current = { x: e.clientX, y: e.clientY };
+      initialPan.current = { ...panRef.current };
     } else if (pts.length >= 2) {
       // 2 fingers: Pinch to zoom & midpoint pan
       gestureMode.current = "pinch";
@@ -342,6 +392,7 @@ export function useCompareGestures({
     pan,
     isPanningState,
     isSliderDragging,
+    isSpacePressed,
     containerRef,
     zoomIn,
     zoomOut,
@@ -354,3 +405,4 @@ export function useCompareGestures({
     },
   };
 }
+
