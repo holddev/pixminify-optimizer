@@ -29,7 +29,9 @@ interface CompareCanvasProps {
   // Interactive Masking & Picking Extensions
   activeTool?: "none" | "picker" | "erase" | "restore";
   brushRadius?: number;
+  viewMode?: "split" | "cutout";
   onColorPicked?: (coords: { imgX: number; imgY: number; clientX: number; clientY: number }) => void;
+  onBrushStrokeStart?: () => void;
   onBrushStroke?: (coords: { imgX: number; imgY: number; radius: number; action: "erase" | "restore" }) => void;
   onBrushStrokeEnd?: () => void;
 }
@@ -53,7 +55,9 @@ export function CompareCanvas({
   hasEdits = false,
   activeTool = "none",
   brushRadius = 35,
+  viewMode = "split",
   onColorPicked,
+  onBrushStrokeStart,
   onBrushStroke,
   onBrushStrokeEnd,
 }: CompareCanvasProps) {
@@ -83,6 +87,7 @@ export function CompareCanvas({
     isSpacePressed,
     pointerHandlers,
     onColorPicked,
+    onBrushStrokeStart,
     onBrushStroke,
     onBrushStrokeEnd,
   });
@@ -131,10 +136,11 @@ export function CompareCanvas({
         resultCanvasRef={resultCanvasRef}
         hasEdits={hasEdits}
         activeTool={activeTool}
+        viewMode={viewMode}
       />
 
       {/* Slider Split Line */}
-      <CompareSplitDivider isDragging={isSliderDragging} />
+      <CompareSplitDivider isDragging={isSliderDragging} viewMode={viewMode} />
 
       {/* Stats Overlay */}
       <CompareStatsOverlay

@@ -7,6 +7,7 @@ interface Props {
   resultCanvasRef?: Ref<HTMLCanvasElement>;
   hasEdits?: boolean;
   activeTool?: "none" | "picker" | "erase" | "restore";
+  viewMode?: "split" | "cutout";
 }
 
 export function CompareLayers({
@@ -16,8 +17,10 @@ export function CompareLayers({
   resultCanvasRef,
   hasEdits = false,
   activeTool = "none",
+  viewMode = "split",
 }: Props) {
   const showCanvas = resultCanvasRef && (hasEdits || activeTool !== "none");
+  const isCutoutOnly = viewMode === "cutout";
 
   return (
     <>
@@ -51,7 +54,8 @@ export function CompareLayers({
         style={{
           transform: "translate(var(--pan-x, 0px), var(--pan-y, 0px)) scale(var(--zoom, 1))",
           transformOrigin: "center center",
-          clipPath: "inset(0 calc(100% - var(--clip-pos, 50%)) 0 0)",
+          clipPath: isCutoutOnly ? "inset(0 100% 0 0)" : "inset(0 calc(100% - var(--clip-pos, 50%)) 0 0)",
+          opacity: isCutoutOnly ? 0 : 1,
         }}
         class="absolute inset-0 flex items-center justify-center pointer-events-none"
       >

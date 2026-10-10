@@ -4,9 +4,12 @@ import { cn } from "../../../../lib/utils";
 
 interface Props {
   isDragging: boolean;
+  viewMode?: "split" | "cutout";
 }
 
-export function CompareSplitDivider({ isDragging }: Props) {
+export function CompareSplitDivider({ isDragging, viewMode = "split" }: Props) {
+  if (viewMode === "cutout") return null;
+
   return (
     <div
       class="absolute top-0 bottom-0 bg-editorial z-30 pointer-events-none will-change-[left] -translate-x-1/2 shadow-[0_0_6px_rgba(0,0,0,0.8),0_0_2px_rgba(0,0,0,0.9)]"
