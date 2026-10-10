@@ -15,6 +15,7 @@ interface UseCompareCanvasToolsProps {
     onPointerCancel: (e: PointerEvent) => void;
   };
   onColorPicked?: (coords: { imgX: number; imgY: number; clientX: number; clientY: number }) => void;
+  onBrushStrokeStart?: () => void;
   onBrushStroke?: (coords: { imgX: number; imgY: number; radius: number; action: "erase" | "restore" }) => void;
   onBrushStrokeEnd?: () => void;
 }
@@ -26,6 +27,7 @@ export function useCompareCanvasTools({
   isSpacePressed = false,
   pointerHandlers,
   onColorPicked,
+  onBrushStrokeStart,
   onBrushStroke,
   onBrushStrokeEnd,
 }: UseCompareCanvasToolsProps) {
@@ -72,6 +74,7 @@ export function useCompareCanvasTools({
         }
         if (isInteractiveBrush && (activeTool === "erase" || activeTool === "restore")) {
           isPaintingRef.current = true;
+          onBrushStrokeStart?.();
           onBrushStroke?.({
             imgX: coords.imgX,
             imgY: coords.imgY,
@@ -85,7 +88,7 @@ export function useCompareCanvasTools({
 
     // 4. Gesture handler (pan, pinch, double-tap)
     pointerHandlers.onPointerDown(e);
-  }, [pointerHandlers, isToolActive, isInteractivePicker, isInteractiveBrush, activeTool, brushRadius, onColorPicked, onBrushStroke]);
+  }, [pointerHandlers, isToolActive, isInteractivePicker, isInteractiveBrush, activeTool, brushRadius, onColorPicked, onBrushStrokeStart, onBrushStroke]);
 
   const handlePointerMove = useCallback((e: PointerEvent) => {
     const target = e.target as HTMLElement;
