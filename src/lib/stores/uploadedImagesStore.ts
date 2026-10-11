@@ -1,5 +1,6 @@
 import { signal, computed } from "@preact/signals";
 import { createThumbnail } from "../createThumbnail";
+import { toast } from "../toastStore";
 import type { UploadedImage } from "../../types";
 
 export type { UploadedImage };
@@ -18,16 +19,40 @@ export const totalSize = computed(() =>
   uploadedImages.value.reduce((acc, img) => acc + img.size, 0)
 );
 
+/** Reactive progress signal for batch uploads */
+export const uploadProgress = signal<{
+  inProgress: boolean;
+  loaded: number;
+  total: number;
+}>({ inProgress: false, loaded: 0, total: 0 });
+
 /**
- * Add one or more Files to the store asynchronously with previewUrl and thumbnailUrl. 
+ * Yields the main execution thread to allow the browser to paint at 60 FPS,
+ * handle touch events, and prevent UI freezing during large batch imports.
  */
-export async function addImages(files: File[]): Promise<void> {
+const yieldToMain = (): Promise<void> => {
+  if (
+    typeof window !== "undefined" &&
+    "scheduler" in window &&
+    typeof (window as any).scheduler?.yield === "function"
+  ) {
+    return (window as any).scheduler.yield();
+  }
+  return new Promise((resolve) => setTimeout(resolve, 0));
+};
+
+/**
+ * Add one or more Files to the store in progressive chunks with real-time Toast feedback.
+ * Prevents main thread starvation and avoids memory spikes (OOM) on mobile.
+ */
+export async function addImages(files: FileList | File[]): Promise<void> {
+  const fileArray = Array.from(files);
   const current = uploadedImages.value;
   const existingKeys = new Set(current.map((img) => `${img.name}:${img.size}`));
 
+  // 1. Fast preliminary dedup and MIME filtering
   const candidateFiles: File[] = [];
-
-  for (const file of files) {
+  for (const file of fileArray) {
     if (!file.type.startsWith("image/")) continue;
     const key = `${file.name}:${file.size}`;
     if (existingKeys.has(key)) continue;
@@ -35,30 +60,101 @@ export async function addImages(files: File[]): Promise<void> {
     candidateFiles.push(file);
   }
 
-  if (candidateFiles.length === 0) return;
+  if (candidateFiles.length === 0) {
+    if (fileArray.length > 0) {
+      toast.info("Las imágenes seleccionadas ya están en la lista.");
+    }
+    return;
+  }
 
-  const newEntries: UploadedImage[] = await Promise.all(
-    candidateFiles.map(async (file) => {
-      const previewUrl = URL.createObjectURL(file);
-      const thumbnailUrl = await createThumbnail(file, 150);
+  // 2. Adaptive chunk sizing: 3 on mobile (conserve RAM/VRAM), 6 on desktop
+  const isMobile =
+    typeof navigator !== "undefined" &&
+    (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.maxTouchPoints > 0 && typeof window !== "undefined" && window.innerWidth < 768));
 
-      return {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
-        file,
-        previewUrl,
-        thumbnailUrl,
-        name: file.name,
-        size: file.size,
-        type: file.type,
+  const BATCH_SIZE = isMobile ? 3 : 6;
+  const totalCount = candidateFiles.length;
+  const isMultiple = totalCount > 1;
+
+  // 3. Show real-time loading Toast
+  const initialTitle = isMultiple
+    ? `Cargando ${totalCount} imágenes...`
+    : `Cargando ${candidateFiles[0].name}...`;
+  const toastId = toast.loading(initialTitle, 0);
+
+  uploadProgress.value = {
+    inProgress: true,
+    loaded: 0,
+    total: totalCount,
+  };
+
+  try {
+    // 4. Process small batches consecutively
+    for (let i = 0; i < totalCount; i += BATCH_SIZE) {
+      const batch = candidateFiles.slice(i, i + BATCH_SIZE);
+
+      // Process only this small chunk in parallel
+      const batchEntries: UploadedImage[] = await Promise.all(
+        batch.map(async (file) => {
+          const previewUrl = URL.createObjectURL(file);
+          const { thumbnailUrl, naturalWidth, naturalHeight } = await createThumbnail(file, 150);
+
+          return {
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+            file,
+            previewUrl,
+            thumbnailUrl,
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            naturalWidth,
+            naturalHeight,
+          };
+        })
+      );
+
+      // Progressively append to the store so the user sees results immediately
+      uploadedImages.value = [...uploadedImages.value, ...batchEntries];
+
+      const loadedCount = Math.min(i + batch.length, totalCount);
+
+      // Update reactive progress counter
+      uploadProgress.value = {
+        inProgress: true,
+        loaded: loadedCount,
+        total: totalCount,
       };
-    })
-  );
 
-  uploadedImages.value = [...current, ...newEntries];
+      // Dynamically update Toast title for multi-batch uploads
+      if (isMultiple && totalCount > BATCH_SIZE) {
+        toast.update(toastId, {
+          title: `Cargando imágenes (${loadedCount} de ${totalCount})...`,
+        });
+      }
+
+      // Yield main thread so the browser can composite the frame smoothly
+      await yieldToMain();
+    }
+
+    // Success notification
+    if (isMultiple) {
+      toast.success(`${totalCount} imágenes agregadas con éxito`, 2500);
+    } else {
+      toast.success("Imagen lista para optimizar", 2000);
+    }
+  } catch (err: any) {
+    console.error("[addImages] Error cargando imágenes:", err);
+    toast.error("Error al procesar las imágenes", 3000);
+  } finally {
+    toast.dismiss(toastId);
+    uploadProgress.value = { inProgress: false, loaded: 0, total: 0 };
+  }
 }
 
+
 /**
- * Remove a single image by ID.
+ * Remove a single image by ID and revoke its Blob URLs.
  */
 export function removeImage(id: string): void {
   const current = uploadedImages.value;
@@ -74,7 +170,7 @@ export function removeImage(id: string): void {
 }
 
 /**
- * Clear all images from the store and revoker ALL ObjectURLs. 
+ * Clear all images from the store and revoke ALL ObjectURLs. 
  */
 export function clearAllImages(): void {
   uploadedImages.value.forEach((img) => {
@@ -85,4 +181,3 @@ export function clearAllImages(): void {
   });
   uploadedImages.value = [];
 }
-

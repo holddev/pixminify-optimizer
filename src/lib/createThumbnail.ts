@@ -1,14 +1,26 @@
 /**
  * Generates a lightweight 150px max WebP thumbnail using HTML5 Canvas
+ * and extracts natural dimensions of the source image.
  */
+
+export interface ThumbnailResult {
+  thumbnailUrl: string;
+  naturalWidth: number;
+  naturalHeight: number;
+}
 
 export async function createThumbnail(
   file: File,
   maxSize = 150
-): Promise<string> {
+): Promise<ThumbnailResult> {
   return new Promise((resolve) => {
     if (file.type === "image/svg+xml") {
-      resolve(URL.createObjectURL(file));
+      const url = URL.createObjectURL(file);
+      resolve({
+        thumbnailUrl: url,
+        naturalWidth: 800,
+        naturalHeight: 800,
+      });
       return;
     }
 
@@ -16,9 +28,12 @@ export async function createThumbnail(
     const tempUrl = URL.createObjectURL(file);
 
     img.onload = () => {
+      const naturalWidth = img.naturalWidth || img.width || 800;
+      const naturalHeight = img.naturalHeight || img.height || 600;
+
       const canvas = document.createElement("canvas");
-      let width = img.width;
-      let height = img.height;
+      let width = naturalWidth;
+      let height = naturalHeight;
 
       if (width > height) {
         if (width > maxSize) {
@@ -43,9 +58,17 @@ export async function createThumbnail(
       canvas.toBlob(
         (blob) => {
           if (blob) {
-            resolve(URL.createObjectURL(blob));
+            resolve({
+              thumbnailUrl: URL.createObjectURL(blob),
+              naturalWidth,
+              naturalHeight,
+            });
           } else {
-            resolve(URL.createObjectURL(file));
+            resolve({
+              thumbnailUrl: URL.createObjectURL(file),
+              naturalWidth,
+              naturalHeight,
+            });
           }
         },
         "image/webp",
@@ -55,7 +78,11 @@ export async function createThumbnail(
 
     img.onerror = () => {
       URL.revokeObjectURL(tempUrl);
-      resolve(URL.createObjectURL(file));
+      resolve({
+        thumbnailUrl: URL.createObjectURL(file),
+        naturalWidth: 800,
+        naturalHeight: 600,
+      });
     };
 
     img.src = tempUrl;

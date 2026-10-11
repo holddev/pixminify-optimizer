@@ -6,4 +6,6 @@ export interface UploadedImage {
   name: string;
   size: number;
   type: string;
+  naturalWidth: number;
+  naturalHeight: number;
 }
