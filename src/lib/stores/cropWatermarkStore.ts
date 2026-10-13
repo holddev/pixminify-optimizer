@@ -82,7 +82,7 @@ export const DEFAULT_CROP_RECT: NormalizedRect = {
 };
 
 export const DEFAULT_TEXT_CONFIG: WatermarkTextConfig = {
-  text: "© PixMinify",
+  text: "",
   fontFamily: "Inter, sans-serif",
   fontSize: 32,
   color: "#ffffff",
