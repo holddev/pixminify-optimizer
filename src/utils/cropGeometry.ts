@@ -149,61 +149,141 @@ export function resizeCropBox(
   aspectRatio: number | null,
   imageAspect: number // imageWidth / imageHeight
 ): NormalizedRect {
-  if (handle === "move") {
-    const newX = clamp(current.x + deltaNormX, 0, 1 - current.width);
-    const newY = clamp(current.y + deltaNormY, 0, 1 - current.height);
-    return { ...current, x: newX, y: newY };
-  }
-
-  let { x, y, width, height } = current;
+  const left0 = current.x;
+  const top0 = current.y;
+  const right0 = current.x + current.width;
+  const bottom0 = current.y + current.height;
   const minSize = 0.05;
 
-  if (handle.includes("e")) {
-    width = clamp(width + deltaNormX, minSize, 1 - x);
-  }
-  if (handle.includes("s")) {
-    height = clamp(height + deltaNormY, minSize, 1 - y);
-  }
-  if (handle.includes("w")) {
-    const newWidth = clamp(width - deltaNormX, minSize, x + width);
-    x += width - newWidth;
-    width = newWidth;
-  }
-  if (handle.includes("n")) {
-    const newHeight = clamp(height - deltaNormY, minSize, y + height);
-    y += height - newHeight;
-    height = newHeight;
+  // 1. Desplazamiento del recuadro completo
+  if (handle === "move") {
+    const newX = clamp(left0 + deltaNormX, 0, 1 - current.width);
+    const newY = clamp(top0 + deltaNormY, 0, 1 - current.height);
+    return { x: newX, y: newY, width: current.width, height: current.height };
   }
 
-  // Constrain aspect ratio if locked
-  if (aspectRatio && imageAspect > 0) {
-    // aspectRatio = (width * imageWidth) / (height * imageHeight)
-    // => normRatio = aspectRatio / imageAspect
-    const normRatio = aspectRatio / imageAspect;
+  // 2. Modo Libre (sin restricción de aspecto)
+  if (!aspectRatio || imageAspect <= 0) {
+    let x = left0;
+    let y = top0;
+    let width = current.width;
+    let height = current.height;
 
-    if (handle === "e" || handle === "w") {
-      height = width / normRatio;
-      if (y + height > 1) {
-        height = 1 - y;
-        width = height * normRatio;
-      }
-    } else if (handle === "n" || handle === "s") {
-      width = height * normRatio;
-      if (x + width > 1) {
-        width = 1 - x;
-        height = width / normRatio;
-      }
-    } else {
-      // Corner handle
-      const candidateHeight = width / normRatio;
-      if (candidateHeight <= 1 - y) {
-        height = candidateHeight;
-      } else {
-        height = 1 - y;
-        width = height * normRatio;
-      }
+    if (handle.includes("e")) {
+      width = clamp(width + deltaNormX, minSize, 1 - x);
     }
+    if (handle.includes("s")) {
+      height = clamp(height + deltaNormY, minSize, 1 - y);
+    }
+    if (handle.includes("w")) {
+      const newWidth = clamp(width - deltaNormX, minSize, right0);
+      x = right0 - newWidth;
+      width = newWidth;
+    }
+    if (handle.includes("n")) {
+      const newHeight = clamp(height - deltaNormY, minSize, bottom0);
+      y = bottom0 - newHeight;
+      height = newHeight;
+    }
+
+    return clampNormalizedRect({ x, y, width, height });
   }
 
-  return clampNormalizedRect({ x, y, width, height });
+  // 3. Modo con Proporción Bloqueada (Aspect Ratio Fijo)
+  // width / height = normRatio
+  const normRatio = aspectRatio / imageAspect;
+
+  // ── Esquina Inferior Derecha (se): Ancla fija en Superior Izquierda (left0, top0)
+  if (handle === "se") {
+    const delta = Math.abs(deltaNormX) > Math.abs(deltaNormY * normRatio)
+      ? deltaNormX
+      : deltaNormY * normRatio;
+    const maxW = Math.min(1 - left0, (1 - top0) * normRatio);
+    const w = clamp(current.width + delta, minSize, Math.max(minSize, maxW));
+    const h = w / normRatio;
+    return clampNormalizedRect({ x: left0, y: top0, width: w, height: h });
+  }
+
+  // ── Esquina Inferior Izquierda (sw): Ancla fija en Superior Derecha (right0, top0)
+  if (handle === "sw") {
+    const delta = Math.abs(deltaNormX) > Math.abs(deltaNormY * normRatio)
+      ? -deltaNormX
+      : deltaNormY * normRatio;
+    const maxW = Math.min(right0, (1 - top0) * normRatio);
+    const w = clamp(current.width + delta, minSize, Math.max(minSize, maxW));
+    const h = w / normRatio;
+    return clampNormalizedRect({ x: right0 - w, y: top0, width: w, height: h });
+  }
+
+  // ── Esquina Superior Derecha (ne): Ancla fija en Inferior Izquierda (left0, bottom0)
+  if (handle === "ne") {
+    const delta = Math.abs(deltaNormX) > Math.abs(deltaNormY * normRatio)
+      ? deltaNormX
+      : -deltaNormY * normRatio;
+    const maxW = Math.min(1 - left0, bottom0 * normRatio);
+    const w = clamp(current.width + delta, minSize, Math.max(minSize, maxW));
+    const h = w / normRatio;
+    return clampNormalizedRect({ x: left0, y: bottom0 - h, width: w, height: h });
+  }
+
+  // ── Esquina Superior Izquierda (nw): Ancla fija en Inferior Derecha (right0, bottom0)
+  if (handle === "nw") {
+    const delta = Math.abs(deltaNormX) > Math.abs(deltaNormY * normRatio)
+      ? -deltaNormX
+      : -deltaNormY * normRatio;
+    const maxW = Math.min(right0, bottom0 * normRatio);
+    const w = clamp(current.width + delta, minSize, Math.max(minSize, maxW));
+    const h = w / normRatio;
+    return clampNormalizedRect({ x: right0 - w, y: bottom0 - h, width: w, height: h });
+  }
+
+  // ── Borde Este (e): Ancla fija en Borde Izquierdo (left0)
+  if (handle === "e") {
+    const maxW = Math.min(1 - left0, 1 * normRatio);
+    const w = clamp(current.width + deltaNormX, minSize, Math.max(minSize, maxW));
+    const h = w / normRatio;
+    const centerY = top0 + current.height / 2;
+    let y = centerY - h / 2;
+    if (y < 0) y = 0;
+    if (y + h > 1) y = 1 - h;
+    return clampNormalizedRect({ x: left0, y, width: w, height: h });
+  }
+
+  // ── Borde Oeste (w): Ancla fija en Borde Derecho (right0)
+  if (handle === "w") {
+    const maxW = Math.min(right0, 1 * normRatio);
+    const w = clamp(current.width - deltaNormX, minSize, Math.max(minSize, maxW));
+    const h = w / normRatio;
+    const centerY = top0 + current.height / 2;
+    let y = centerY - h / 2;
+    if (y < 0) y = 0;
+    if (y + h > 1) y = 1 - h;
+    return clampNormalizedRect({ x: right0 - w, y, width: w, height: h });
+  }
+
+  // ── Borde Sur (s): Ancla fija en Borde Superior (top0)
+  if (handle === "s") {
+    const maxH = Math.min(1 - top0, 1 / normRatio);
+    const h = clamp(current.height + deltaNormY, minSize, Math.max(minSize, maxH));
+    const w = h * normRatio;
+    const centerX = left0 + current.width / 2;
+    let x = centerX - w / 2;
+    if (x < 0) x = 0;
+    if (x + w > 1) x = 1 - w;
+    return clampNormalizedRect({ x, y: top0, width: w, height: h });
+  }
+
+  // ── Borde Norte (n): Ancla fija en Borde Inferior (bottom0)
+  if (handle === "n") {
+    const maxH = Math.min(bottom0, 1 / normRatio);
+    const h = clamp(current.height - deltaNormY, minSize, Math.max(minSize, maxH));
+    const w = h * normRatio;
+    const centerX = left0 + current.width / 2;
+    let x = centerX - w / 2;
+    if (x < 0) x = 0;
+    if (x + w > 1) x = 1 - w;
+    return clampNormalizedRect({ x, y: bottom0 - h, width: w, height: h });
+  }
+
+  return current;
 }
