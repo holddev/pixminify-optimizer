@@ -128,21 +128,11 @@ export const watermarkText = signal<WatermarkTextConfig>({ ...DEFAULT_TEXT_CONFI
 export const watermarkLogo = signal<WatermarkLogoConfig>({ ...DEFAULT_LOGO_CONFIG });
 export const watermarkLayout = signal<WatermarkLayoutConfig>({ ...DEFAULT_LAYOUT_CONFIG });
 
-// Image Natural Dimensions
-export const activeImageDimensions = signal<{ width: number; height: number }>({
-  width: 1920,
-  height: 1080,
-});
-
 // Processing & Output
 export const isProcessingCrop = signal<boolean>(false);
 export const processedResultUrl = signal<string | null>(null);
 
 // ── Store Actions ────────────────
-
-export function setActiveImageDimensions(width: number, height: number) {
-  activeImageDimensions.value = { width, height };
-}
 
 export function setActiveCropTab(tab: CropTab) {
   activeCropTab.value = tab;
