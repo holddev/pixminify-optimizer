@@ -24,7 +24,7 @@ export function StripThumbnailItem({
         color="destructive"
         shape="pill"
         class={cn(
-          "size-4.5 p-0! absolute -top-1 -right-1 z-10 cursor-pointer shadow-md flex items-center justify-center",
+          "size-4 sm:size-4.5 p-0! absolute -top-0.5 -right-0.5 sm:-top-1 sm:-right-1 z-10 cursor-pointer shadow-md flex items-center justify-center before:absolute before:-inset-1 before:content-['']",
           isActive ? "opacity-100" : "sm:opacity-0 group-hover:opacity-100"
         )}
         onClick={(e) => {
@@ -40,7 +40,7 @@ export function StripThumbnailItem({
       <button
         type="button"
         onClick={onSelect}
-        class="size-12.5 rounded-lg overflow-hidden cursor-pointer shadow-sm block focus-visible:ring-2 focus-visible:ring-primary/50 outline-none"
+        class="size-11 sm:size-12.5 rounded-lg overflow-hidden cursor-pointer shadow-sm block focus-visible:ring-2 focus-visible:ring-primary/50 outline-none"
         aria-label={`Seleccionar imagen ${image.name}`}
       >
         <img

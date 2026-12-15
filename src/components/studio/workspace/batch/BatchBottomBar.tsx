@@ -3,6 +3,9 @@ import { BatchActionButtons } from "../../inspectors/batch/BatchActionButtons";
 import { isInspectorOpen, toggleInspector } from "../../../../lib/stores/uiStore";
 import { uploadedImages, totalSize } from "../../../../lib/stores/uploadedImagesStore";
 import { formatBytes, cn } from "../../../../lib/utils";
+import { useDropzone } from "../../../../hooks/useDropzone";
+import { isDraggingFiles } from "../../../../hooks/useGlobalDropzone";
+import { StripUploadTile } from "../strip/StripUploadTile";
 import Button from "../../../ui/Button";
 import {
   SlidersHorizontalIcon,
@@ -11,13 +14,24 @@ import {
 } from "lucide-preact";
 
 interface BatchBottomBarProps {
+  onFilesSelected: (files: FileList | File[]) => void;
   class?: string;
 }
 
-export function BatchBottomBar({ class: className }: BatchBottomBarProps) {
+export function BatchBottomBar({ onFilesSelected, class: className }: BatchBottomBarProps) {
   const images = uploadedImages.value;
   const count = images.length;
   const inspectorOpen = isInspectorOpen.value;
+
+  const {
+    fileInputRef,
+    openPicker,
+    onFileInputChange,
+    acceptedMimeTypes,
+  } = useDropzone({
+    onFilesSelected,
+    enableGlobalPaste: false,
+  });
 
   const {
     progress,
@@ -35,17 +49,24 @@ export function BatchBottomBar({ class: className }: BatchBottomBarProps) {
         className
       )}
     >
-      {/* Left side: Batch summary info badge */}
-      <div class="hidden sm:flex items-center gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-card border border-white/5 font-mono text-xs text-editorial shadow-xs">
-        <LayersIcon class="size-4 text-primary shrink-0" />
-        <span class="font-bold text-editorial truncate">
-          {count} {count === 1 ? "imagen" : "imágenes"}
-        </span>
-        {count > 0 && (
-          <span class="text-editorial/50 text-[11px]">
-            ({formatBytes(totalSize.value)})
+      {/* Left side: Upload tile + Batch summary info badge */}
+      <div class="flex items-center gap-2 min-w-0">
+        <StripUploadTile
+          onClick={openPicker}
+          isDragging={isDraggingFiles.value}
+        />
+
+        <div class="hidden sm:flex items-center gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-card border border-white/5 font-mono text-xs text-editorial shadow-xs">
+          <LayersIcon class="size-4 text-primary shrink-0" />
+          <span class="font-bold text-editorial truncate">
+            {count} {count === 1 ? "imagen" : "imágenes"}
           </span>
-        )}
+          {count > 0 && (
+            <span class="text-editorial/50 text-[11px]">
+              ({formatBytes(totalSize.value)})
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Right side: Action Buttons + Inspector Toggle */}
@@ -77,6 +98,17 @@ export function BatchBottomBar({ class: className }: BatchBottomBarProps) {
           )}
         </Button>
       </div>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={acceptedMimeTypes}
+        multiple
+        class="sr-only"
+        onChange={onFileInputChange}
+        aria-hidden="true"
+        tabIndex={-1}
+      />
     </div>
   );
 }

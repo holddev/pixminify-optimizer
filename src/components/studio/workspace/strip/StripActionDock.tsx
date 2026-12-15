@@ -1,12 +1,16 @@
 import { DownloadIcon, Loader2Icon, SlidersHorizontalIcon, XIcon } from "lucide-preact";
 import Button from "../../../ui/Button";
 
+import type { ComponentType } from "preact";
+
 interface StripActionDockProps {
   onDownload?: () => void;
   canDownload: boolean;
   isCompressing: boolean;
   inspectorOpen: boolean;
   onToggleInspector: () => void;
+  downloadTitle?: string;
+  downloadIcon?: ComponentType<{ class?: string }>;
 }
 
 export function StripActionDock({
@@ -15,6 +19,8 @@ export function StripActionDock({
   isCompressing,
   inspectorOpen,
   onToggleInspector,
+  downloadTitle = "Descargar",
+  downloadIcon: CustomDownloadIcon,
 }: StripActionDockProps) {
   return (
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -30,23 +36,25 @@ export function StripActionDock({
             disabled={!canDownload || isCompressing}
             aria-label={
               isCompressing
-                ? "Optimizando imagen..."
+                ? "Procesando..."
                 : canDownload
-                  ? "Descargar imagen optimizada"
+                  ? downloadTitle
                   : "No hay imagen lista para descargar"
             }
             title={
               isCompressing
-                ? "Optimizando imagen..."
+                ? "Procesando..."
                 : canDownload
-                  ? "Descargar imagen optimizada"
+                  ? downloadTitle
                   : "No hay imagen lista para descargar"
             }
           >
             {isCompressing ? (
-              <Loader2Icon class="size-4.5 md:size-5 animate-spin text-primary" />
+              <Loader2Icon class="size-4 sm:size-4.5 md:size-5 animate-spin text-primary" />
+            ) : CustomDownloadIcon ? (
+              <CustomDownloadIcon class="size-4 sm:size-4.5 md:size-5 transition-transform group-hover:translate-y-0.5" />
             ) : (
-              <DownloadIcon class="size-4.5 md:size-5 transition-transform group-hover:translate-y-0.5" />
+              <DownloadIcon class="size-4 sm:size-4.5 md:size-5 transition-transform group-hover:translate-y-0.5" />
             )}
           </Button>
           {canDownload && !isCompressing && (
@@ -67,9 +75,9 @@ export function StripActionDock({
           title={inspectorOpen ? "Cerrar ajustes" : "Abrir ajustes"}
         >
           {inspectorOpen ? (
-            <XIcon class="size-4.5 font-bold" />
+            <XIcon class="size-4 sm:size-4.5 font-bold" />
           ) : (
-            <SlidersHorizontalIcon class="size-4.5" />
+            <SlidersHorizontalIcon class="size-4 sm:size-4.5" />
           )}
         </Button>
       </div>
