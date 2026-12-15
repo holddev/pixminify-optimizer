@@ -1,5 +1,9 @@
 import { useMemo } from "preact/hooks";
-import { formatBytes, formatPercent } from "../utils/format";
+import {
+  calculatePercentChange,
+  formatBytes,
+  formatPercent,
+} from "../utils/format";
 import type { UploadedImage } from "../lib/stores/uploadedImagesStore";
 import type { CompressionResultState, CompressorSettings } from "../types";
 
@@ -19,6 +23,8 @@ export interface CompressorStatsResult {
   compressedSizeText: string;
   savedPercentText: string;
   resultLabelText: string;
+  /** Compact label for small screens: just the target format. */
+  resultFormatText: string;
 }
 
 /**
@@ -42,7 +48,13 @@ export function useCompressorStats({
           ? "..."
           : "-- KB";
 
-    const savedPercent = isOriginalMode || !compressionResult ? 0 : compressionResult.savedPercent;
+    const savedPercent =
+      isOriginalMode || !compressionResult
+        ? 0
+        : (calculatePercentChange(
+            selectedImage?.size,
+            compressionResult.compressedSize
+          ) ?? compressionResult.savedPercent);
     const isIncreased = savedPercent > 0;
     const isDecreased = savedPercent < 0;
 
@@ -60,6 +72,12 @@ export function useCompressorStats({
         ? `Resultado ${compressionResult.format.toUpperCase()} (Q:${compressionResult.quality})`
         : "Original";
 
+    const resultFormatText = isCompressing
+      ? "Optimizando..."
+      : compressionResult
+        ? compressionResult.format.toUpperCase()
+        : "Original";
+
     return {
       isOriginalMode,
       isIncreased,
@@ -69,6 +87,7 @@ export function useCompressorStats({
       compressedSizeText,
       savedPercentText,
       resultLabelText,
+      resultFormatText,
     };
   }, [selectedImage, compressionResult, settings.format, isCompressing]);
 }

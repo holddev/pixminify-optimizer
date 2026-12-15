@@ -16,7 +16,7 @@ export function CompareZoomControls({
   return (
     <div
       data-no-brush
-      class="absolute bottom-3 left-3 z-20 flex items-center gap-2 bg-obsidian/85 border border-border-glass backdrop-blur-xl px-3 py-1.5 rounded-full shadow-[0_8px_24px_rgba(0,0,0,0.5)] pointer-events-auto cursor-default"
+      class="absolute bottom-2 left-2 sm:bottom-2.5 sm:left-2.5 z-20 flex items-center gap-1 sm:gap-1.5 bg-obsidian/85 border border-border-glass backdrop-blur-xl px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-full shadow-[0_8px_24px_rgba(0,0,0,0.5)] pointer-events-auto cursor-default"
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
       onPointerMove={(e) => e.stopPropagation()}
@@ -30,7 +30,7 @@ export function CompareZoomControls({
         <ZoomOutIcon class="size-3.5" />
       </button>
 
-      <span class="text-[10px] font-mono font-bold text-primary min-w-[40px] text-center">
+      <span class="text-[9px] sm:text-[10px] font-mono font-bold text-primary min-w-[34px] sm:min-w-[40px] text-center">
         {Math.round(zoom * 100)}%
       </span>
 

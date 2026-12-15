@@ -15,6 +15,8 @@ interface CompareCanvasProps {
   resultCanvasRef?: Ref<HTMLCanvasElement>;
   originalLabel?: string;
   resultLabel?: string;
+  /** Compact result label (e.g. just the format) shown on small screens. */
+  resultLabelShort?: string;
   class?: string;
   originalSize?: number | string;
   compressedSize?: number | string;
@@ -42,6 +44,7 @@ export function CompareCanvas({
   resultCanvasRef,
   originalLabel = "",
   resultLabel = "",
+  resultLabelShort,
   class: className,
   originalSize,
   compressedSize,
@@ -156,25 +159,28 @@ export function CompareCanvas({
       />
 
       {/* Control zoom indicators */}
-      <CompareZoomControls
-        zoom={zoom}
-        onZoomIn={zoomIn}
-        onZoomOut={zoomOut}
-        onReset={resetView}
-      />
+      {!locked && (
+        <CompareZoomControls
+          zoom={zoom}
+          onZoomIn={zoomIn}
+          onZoomOut={zoomOut}
+          onReset={resetView}
+        />
+      )}
 
       {/* Top image labels */}
       {originalLabel && (
-        <div class="absolute top-3 left-3 z-20 pointer-events-none">
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-mono bg-obsidian/80 text-text-secondary border border-border-subtle backdrop-blur-md shadow-sm">
+        <div class="absolute top-2 left-2 sm:top-2.5 sm:left-2.5 z-20 pointer-events-none">
+          <span class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-mono bg-obsidian/80 text-text-secondary border border-border-subtle backdrop-blur-md shadow-sm whitespace-nowrap">
             {originalLabel}
           </span>
         </div>
       )}
       {resultLabel && (
-        <div class="absolute top-3 right-3 z-20 pointer-events-none">
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-mono bg-primary/15 text-text-emerald border border-primary/30 backdrop-blur-md shadow-sm">
-            {resultLabel}
+        <div class="absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-20 pointer-events-none">
+          <span class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-mono bg-primary/15 text-text-emerald border border-primary/30 backdrop-blur-md shadow-sm whitespace-nowrap">
+            <span class="hidden sm:inline">{resultLabel}</span>
+            <span class="sm:hidden">{resultLabelShort ?? resultLabel}</span>
           </span>
         </div>
       )}

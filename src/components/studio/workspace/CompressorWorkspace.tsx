@@ -6,7 +6,6 @@ import {
 } from "../../../lib/stores/index";
 import { useImageCompression } from "../../../hooks/useImageCompression";
 import { useCompressorStats } from "../../../hooks/useCompressorStats";
-import { CompactDropzone } from "./CompactDropzone";
 import { CompareCanvas } from "./CompareCanvas";
 import { DropzoneArea } from "../../upload/DropzoneArea";
 
@@ -39,6 +38,7 @@ export function CompressorWorkspace({ onFilesSelected }: CompressorWorkspaceProp
     savedPercentText,
     isIncreased,
     resultLabelText,
+    resultFormatText,
   } = useCompressorStats({
     selectedImage: selected,
     compressionResult,
@@ -48,18 +48,18 @@ export function CompressorWorkspace({ onFilesSelected }: CompressorWorkspaceProp
 
   return (
     <div class="flex flex-col gap-2 h-full overflow-y-auto overflow-x-hidden pr-1 custom-scrollbar min-w-0 overscroll-contain touch-pan-y">
-      {/* Compact upload bar when an image is active */}
-      {selected && <CompactDropzone onFilesSelected={onFilesSelected} />}
-
       {/* Before/After Comparison or Reusable DropzoneArea when empty */}
       {selected ? (
-        <div class="relative flex-1 min-h-0">
+        <div class="relative flex-1 min-h-0 rounded-lg overflow-hidden">
           <CompareCanvas
             originalSrc={selected.previewUrl}
             resultSrc={compressionResult?.blobUrl || selected.previewUrl}
             originalLabel="Original"
             resultLabel={resultLabelText}
+            resultLabelShort={resultFormatText}
             class="h-full"
+            originalBytes={selected.size}
+            compressedBytes={compressionResult?.compressedSize}
             originalSizeText={originalSizeText}
             compressedSizeText={compressedSizeText}
             savedPercent={savedPercent}
