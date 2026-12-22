@@ -4,6 +4,36 @@ import { toast } from "../lib/toastStore";
 export const ACCEPTED_MIME_TYPES =
   "image/jpeg,image/png,image/webp,image/avif,image/heic,image/tiff,image/svg+xml";
 
+const ACCEPTED_MIME_SET = new Set(ACCEPTED_MIME_TYPES.split(","));
+
+export const ALLOWED_IMAGE_EXTENSIONS = new Set([
+  "jpg",
+  "jpeg",
+  "png",
+  "webp",
+  "avif",
+  "heic",
+  "tiff",
+  "svg",
+]);
+
+export const ACCEPTED_FORMAT_LABELS = [
+  "JPG",
+  "PNG",
+  "WebP",
+  "AVIF",
+  "HEIC",
+  "TIFF",
+  "SVG",
+] as const;
+
+export function isValidImageFile(file: File): boolean {
+  const ext = file.name.split(".").pop()?.toLowerCase() || "";
+  if (ALLOWED_IMAGE_EXTENSIONS.has(ext)) return true;
+  if (file.type && ACCEPTED_MIME_SET.has(file.type.toLowerCase())) return true;
+  return false;
+}
+
 export interface UseDropzoneOptions {
   onFilesSelected: (files: FileList | File[]) => void;
   enableGlobalPaste?: boolean;
