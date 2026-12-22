@@ -1,0 +1,156 @@
+---
+import SectionHeading from "../ui/SectionHeading.astro";
+import WatermarkCard from "./WatermarkCard.astro";
+import { ArrowRightIcon, KeyboardIcon, FileCodeIcon } from "@lucide/astro";
+
+const formatGuide = [
+  {
+    fmt: "AVIF",
+    use: "Máximo ahorro web (hasta -90%) para fotografía y héroes modernos.",
+  },
+  {
+    fmt: "WebP",
+    use: "Equilibrio rápido con transparencia y soporte universal en navegadores.",
+  },
+  {
+    fmt: "OxiPNG",
+    use: "Compresión PNG sin pérdida ideal para UI, logotipos y recortes.",
+  },
+  {
+    fmt: "MozJPEG",
+    use: "Fotografía optimizada compatible con correo y sistemas clásicos.",
+  },
+  {
+    fmt: "ICO + PWA",
+    use: "favicon.ico multi-resolución, iconos 16–512px y site.webmanifest.",
+  },
+];
+
+const shortcuts = [
+  {
+    keys: ["Ctrl", "V"],
+    label: "Pegar imágenes directo desde el portapapeles",
+  },
+  {
+    keys: ["B", "R"],
+    label: "Pincel borrar / restaurar en Quitar Fondo",
+  },
+  {
+    keys: ["W", "H"],
+    label: "Gotero de color / herramienta mano para mover",
+  },
+  {
+    keys: ["[", "]"],
+    label: "Reducir o ampliar el radio del pincel",
+  },
+  {
+    keys: ["Tab"],
+    label: "Alternar entre vista dividida y recorte",
+  },
+  {
+    keys: ["Ctrl", "Z"],
+    label: "Deshacer / Rehacer sobre la máscara compartida",
+  },
+];
+---
+
+<section
+  id="how-it-works-section"
+  class="relative py-20 md:py-24 bg-obsidian border-t border-editorial/10 overflow-hidden"
+>
+  <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+    <SectionHeading
+      eyebrow="03 / Guía Rápida"
+      subtitle="Referencia directa de formatos compatibles y atajos de teclado disponibles dentro del Studio."
+    >
+      Formatos y atajos <span class="text-primary">del Studio.</span>
+    </SectionHeading>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+      {/* Columna Izquierda: Guía práctica de formatos (entrada y salida) */}
+      <WatermarkCard
+        tone="editorial"
+        icon={FileCodeIcon}
+        iconPosition="top-right"
+        iconSize="lg"
+        iconStroke="1.6"
+        class="lg:col-span-6 p-6 sm:p-7 flex flex-col justify-between gap-6"
+      >
+        <div class="relative z-10 space-y-5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-display font-extrabold text-xl text-obsidian tracking-tight">
+              ¿Qué formato exportar?
+            </h3>
+            <span class="px-2.5 py-1 rounded-full bg-obsidian text-editorial text-[10px] font-mono font-semibold">
+              SALIDAS
+            </span>
+          </div>
+
+          <ul class="space-y-3">
+            {formatGuide.map((item) => (
+              <li class="flex items-start gap-3 text-xs sm:text-sm">
+                <span class="px-2 py-0.5 rounded-md bg-obsidian text-primary font-mono text-[11px] font-bold shrink-0 mt-0.5 min-w-[78px] text-center">
+                  {item.fmt}
+                </span>
+                <span class="text-obsidian/80 leading-snug">{item.use}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div class="relative z-10 pt-4 border-t border-obsidian/12 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-obsidian/70">
+          <span>Entradas: JPG · PNG · WebP · AVIF · HEIC · TIFF · SVG</span>
+        </div>
+      </WatermarkCard>
+
+      {/* Columna Derecha: Atajos de teclado y acceso directo */}
+      <WatermarkCard
+        tone="obsidian"
+        icon={KeyboardIcon}
+        iconPosition="top-right"
+        iconSize="lg"
+        iconStroke="1.6"
+        class="lg:col-span-6 p-6 sm:p-7 flex flex-col justify-between gap-6"
+      >
+        <div class="relative z-10 space-y-5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-display font-bold text-xl text-editorial tracking-tight">
+              Atajos de teclado
+            </h3>
+            <span class="px-2.5 py-1 rounded-full bg-editorial/[0.07] border border-editorial/12 text-[10px] font-mono font-semibold text-primary">
+              FLUJO RÁPIDO
+            </span>
+          </div>
+
+          <ul class="divide-y divide-editorial/10">
+            {shortcuts.map((item) => (
+              <li class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-4 text-xs sm:text-sm">
+                <span class="text-editorial/75 leading-snug">{item.label}</span>
+                <div class="flex items-center gap-1 shrink-0">
+                  {item.keys.map((k) => (
+                    <kbd class="px-2 py-0.5 rounded-md bg-obsidian border border-editorial/20 font-mono text-[11px] font-semibold text-primary">
+                      {k}
+                    </kbd>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div class="relative z-10 pt-4 border-t border-editorial/10 flex items-center justify-between gap-3">
+          <span class="text-[11px] font-mono text-editorial/55">
+            También soporta arrastrar y soltar en todo el Studio
+          </span>
+          <a
+            href="/studio"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-on-primary hover:bg-primary-hover text-xs font-display font-bold transition-colors shrink-0"
+          >
+            <span>Abrir Studio</span>
+            <ArrowRightIcon class="size-3.5" />
+          </a>
+        </div>
+      </WatermarkCard>
+    </div>
+  </div>
+</section>
