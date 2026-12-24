@@ -1,0 +1,63 @@
+---
+import { statSync } from "node:fs";
+import path from "node:path";
+import SectionHeading from "../ui/SectionHeading.astro";
+import CompressorDemoInteractive, {
+  type DemoPreset,
+} from "./CompressorDemoInteractive.tsx";
+
+const demoSources = [
+  {
+    id: "naturaleza",
+    label: "Naturaleza",
+    src: "/img/demo/naturaleza.jpeg",
+    optimizedSrc: "/img/demo/naturaleza.webp",
+    format: "WebP",
+  },
+  {
+    id: "editorial",
+    label: "Editorial",
+    src: "/img/demo/editorial.jpeg",
+    optimizedSrc: "/img/demo/editorial.webp",
+    format: "WebP",
+  },
+  {
+    id: "nocturno",
+    label: "Nocturno",
+    src: "/img/demo/night.jpeg",
+    optimizedSrc: "/img/demo/nocturno.webp",
+    format: "WebP",
+  },
+] as const;
+
+const getPublicFileSize = (publicUrl: string): number =>
+  statSync(path.join(process.cwd(), "public", publicUrl)).size;
+
+const presets: DemoPreset[] = demoSources.map((item) => ({
+  ...item,
+  originalBytes: getPublicFileSize(item.src),
+  compressedBytes: getPublicFileSize(item.optimizedSrc),
+}));
+---
+
+<section
+  id="demo-section"
+  class="relative py-20 md:py-24 bg-primary/10 border-y border-editorial/10 overflow-hidden"
+>
+  <div
+    class="pointer-events-none absolute inset-0 bg-grid-pattern opacity-35"
+    aria-hidden="true"
+  ></div>
+
+  <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+    <SectionHeading
+      eyebrow="01 / Precisión Visual"
+      subtitle="Inspecciona la compresión píxel a píxel en tiempo real o prueba con tu propia imagen."
+      class="mb-8 md:mb-10"
+    >
+      Compara la <span class="text-primary">Diferencia</span>
+    </SectionHeading>
+
+    <CompressorDemoInteractive client:visible presets={presets} />
+  </div>
+</section>
