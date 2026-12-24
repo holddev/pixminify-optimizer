@@ -1,27 +1,88 @@
 ---
+import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/montserrat";
 import "../styles/global.css";
+import { ClientRouter } from "astro:transitions";
+import ToastContainer from "../components/ui/ToastContainer.tsx";
+
+interface Props {
+  title?: string;
+  description?: string;
+  bodyClass?: string;
+}
+
+const {
+  title = "PixMinify — Compresor de Imágenes, Fondo IA y Favicons Local",
+  description = "Comprime en WebP, AVIF, MozJPEG y OxiPNG, quita fondos con IA en alta resolución, aplica marcas de agua y genera favicons PWA gratis en tu navegador.",
+  bodyClass = "",
+} = Astro.props;
 ---
 
 <!doctype html>
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro Basics</title>
-	</head>
-	<body>
-		<slot />
-	</body>
-</html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="generator" content={Astro.generator} />
 
-<style>
-	html,
-	body {
-		margin: 0;
-		width: 100%;
-		height: 100%;
-	}
-</style>
+    <!-- SEO & Core Meta -->
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta
+      name="keywords"
+      content="compresor de imágenes, optimizador de imágenes, webassembly, avif, webp, mozjpeg, oxipng, eliminar fondo ia local, privacidad, sin servidores, compresión de fotos gratis"
+    />
+    <meta name="author" content="PixMinify" />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#070d0a" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PixMinify" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:locale" content="es_ES" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "PixMinify",
+        "description": "Suite inteligente de optimización de imágenes en tu navegador mediante WebAssembly e IA local. Compresión hasta 95% sin enviar datos a la nube.",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "All",
+        "browserRequirements": "Requires WebAssembly and HTML5 support",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "Compresión WebAssembly nativa (WebP, AVIF, MozJPEG, OxiPNG)",
+          "Eliminación de fondo por IA, SlimSAM-77 y pinceles en cliente",
+          "Procesamiento y renombrado por lotes con descarga ZIP",
+          "Recorte interactivo y marca de agua en texto o logotipo",
+          "Generador completo de paquetes de Favicons y PWA",
+          "Privacidad total sin envíos de datos a servidores"
+        ]
+      }
+    </script>
+
+    <ClientRouter />
+  </head>
+  <body class:list={["min-h-screen bg-obsidian text-editorial", bodyClass]}>
+    <slot />
+    <!-- Global Cyber Toast Notification Container (persists across navigations) -->
+    <div transition:persist="toast-container">
+      <ToastContainer client:load />
+    </div>
+  </body>
+</html>
