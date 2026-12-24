@@ -1,0 +1,80 @@
+---
+import { ZapIcon } from "@lucide/astro";
+
+const currentYear = new Date().getFullYear();
+
+const codecs = [
+  "WebP (libwebp)",
+  "AVIF (libavif)",
+  "PNG (oxipng)",
+  "JPEG (mozjpeg)",
+];
+
+const sections = [
+  { label: "Comparador", href: "#demo-section" },
+  { label: "Herramientas", href: "#features-section" },
+  { label: "Guía Rápida", href: "#how-it-works-section" },
+  { label: "Abrir Studio", href: "/studio" },
+];
+---
+
+<footer class="relative border-t border-editorial/12 bg-obsidian">
+  <!-- Línea decorativa de borde superior con gradiente de luz -->
+  <div class="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent"></div>
+
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-16">
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-editorial/10">
+
+      <!-- Columna Marca / Logo & Resumen de Privacidad -->
+      <div class="md:col-span-6 flex flex-col gap-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center">
+            <ZapIcon class="w-5 h-5 text-primary stroke-[2.5]" aria-hidden="true" />
+          </div>
+          <span class="font-display font-extrabold text-xl text-editorial tracking-tight">PixMinify</span>
+        </div>
+
+        <p class="text-editorial/65 text-sm max-w-sm leading-relaxed">
+          Suite de optimización, recorte, eliminación de fondo con IA y generación de favicons directamente en tu navegador. Cero servidores, 100% local.
+        </p>
+
+        {/* Badge de Estado del Motor */}
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-editorial/[0.05] border border-editorial/12 text-xs font-mono text-editorial/80 w-fit mt-1">
+          <span class="size-2 rounded-full bg-primary animate-pulse"></span>
+          <span>Motor WASM · 100% Local</span>
+        </div>
+      </div>
+
+      <!-- Enlaces: Formatos -->
+      <div class="md:col-span-3 md:col-start-8 flex flex-col gap-3">
+        <span class="text-xs font-mono font-bold text-editorial tracking-wider uppercase">Códecs</span>
+        <ul class="space-y-2 font-mono text-xs">
+          {codecs.map((codec) => (
+            <li class="text-editorial/65 flex items-center gap-1.5">
+              <span class="size-1 rounded-full bg-primary"></span>
+              {codec}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <!-- Enlaces: Navegación -->
+      <div class="md:col-span-2 flex flex-col gap-3">
+        <span class="text-xs font-mono font-bold text-editorial tracking-wider uppercase">Secciones</span>
+        <ul class="space-y-2 text-sm">
+          {sections.map((section) => (
+            <li><a href={section.href} class="text-editorial/65 hover:text-primary transition-colors">{section.label}</a></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <!-- Barra Inferior de Copyright -->
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-8 text-xs font-mono text-editorial/50">
+      <p>&copy; {currentYear} PixMinify. Procesamiento 100% en tu dispositivo.</p>
+      <div class="flex items-center gap-4">
+        <a href="#hero-section" class="hover:text-primary transition-colors">Volver arriba ↑</a>
+      </div>
+    </div>
+  </div>
+</footer>

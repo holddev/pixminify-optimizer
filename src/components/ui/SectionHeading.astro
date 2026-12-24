@@ -10,14 +10,14 @@ const { eyebrow, title, subtitle, class: className = "" } = Astro.props;
 const hasDefaultSlot = Astro.slots.has("default");
 ---
 
-<div class:list={["mb-8 md:mb-12 max-w-2xl", className]}>
+<div class:list={["mb-8 md:mb-12 max-w-3xl", className]}>
   {eyebrow && (
     <span class="inline-flex items-center px-3 py-1 rounded-full bg-obsidian/70 border border-editorial/15 text-[11px] font-mono uppercase tracking-wider text-editorial/80 mb-4">
       {eyebrow}
     </span>
   )}
 
-  <h2 class="font-display font-extrabold text-3xl sm:text-4xl leading-[1.06] tracking-[-0.03em] text-editorial">
+  <h2 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-[2.7rem] leading-[1.06] tracking-[-0.03em] text-editorial">
     {hasDefaultSlot ? <slot /> : title}
   </h2>
 
