@@ -53,7 +53,7 @@ export function useDropzone({
 
   const processFiles = (files: FileList | File[]) => {
     const list = Array.from(files);
-    const valid = list.filter((f) => f.type.startsWith("image/"));
+    const valid = list.filter(isValidImageFile);
 
     if (valid.length === 0 && list.length > 0) {
       toast.error("Formato no compatible. Sube una imagen.");

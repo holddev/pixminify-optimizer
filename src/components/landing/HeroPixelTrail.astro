@@ -59,7 +59,7 @@ const { heroId = "hero-section" } = Astro.props;
 
     let width = 0;
     let height = 0;
-    let heroRect = hero.getBoundingClientRect();
+    let heroRect = { left: 0, top: 0, width: 0, height: 0 };
 
     // Structure-of-Arrays (cero presión de GC en el loop de 60 FPS)
     let count = 0;
@@ -160,10 +160,15 @@ const { heroId = "hero-section" } = Astro.props;
       }
     }
 
-    function syncSize(): void {
-      heroRect = hero!.getBoundingClientRect();
-      const nextW = Math.max(1, Math.round(heroRect.width));
-      const nextH = Math.max(1, Math.round(heroRect.height));
+    function syncSize(measuredWidth?: number, measuredHeight?: number): void {
+      const nextW = Math.max(
+        1,
+        Math.round(measuredWidth ?? (heroRect = hero!.getBoundingClientRect()).width)
+      );
+      const nextH = Math.max(
+        1,
+        Math.round(measuredHeight ?? heroRect.height)
+      );
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       const pixelW = Math.round(nextW * dpr);
@@ -406,8 +411,13 @@ const { heroId = "hero-section" } = Astro.props;
       updateLoopState();
     };
 
-    const resizeObserver = new ResizeObserver(() => {
-      syncSize();
+    const resizeObserver = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry) {
+        syncSize(entry.contentRect.width, entry.contentRect.height);
+      } else {
+        syncSize();
+      }
     });
     resizeObserver.observe(hero);
 
@@ -454,8 +464,12 @@ const { heroId = "hero-section" } = Astro.props;
       signal,
     });
 
-    syncSize();
-    updateLoopState();
+    // Defer initial geometric read to next animation frame to avoid forced reflow during hydration
+    rafId = requestAnimationFrame(() => {
+      rafId = null;
+      syncSize();
+      updateLoopState();
+    });
   }
 
   if (document.readyState === "loading") {

@@ -1,6 +1,7 @@
-import { signal, computed } from "@preact/signals";
+import { signal, computed, batch } from "@preact/signals";
 import { createThumbnail } from "../createThumbnail";
 import { toast } from "../toastStore";
+import { isValidImageFile } from "../../hooks/useDropzone";
 import type { UploadedImage } from "../../types";
 
 export type { UploadedImage };
@@ -50,10 +51,10 @@ export async function addImages(files: FileList | File[]): Promise<void> {
   const current = uploadedImages.value;
   const existingKeys = new Set(current.map((img) => `${img.name}:${img.size}`));
 
-  // 1. Fast preliminary dedup and MIME filtering
+  // 1. Fast preliminary dedup and unified image validation (supports HEIC/TIFF with empty MIME)
   const candidateFiles: File[] = [];
   for (const file of fileArray) {
-    if (!file.type.startsWith("image/")) continue;
+    if (!isValidImageFile(file)) continue;
     const key = `${file.name}:${file.size}`;
     if (existingKeys.has(key)) continue;
     existingKeys.add(key);
@@ -67,13 +68,14 @@ export async function addImages(files: FileList | File[]): Promise<void> {
     return;
   }
 
-  // 2. Adaptive chunk sizing: 3 on mobile (conserve RAM/VRAM), 6 on desktop
+  // 2. Adaptive chunk sizing: 4 on mobile, 8 on desktop (bitmaps are closed immediately after draw)
   const isMobile =
     typeof navigator !== "undefined" &&
     (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
       (navigator.maxTouchPoints > 0 && typeof window !== "undefined" && window.innerWidth < 768));
 
-  const BATCH_SIZE = isMobile ? 3 : 6;
+  const BATCH_SIZE = isMobile ? 4 : 8;
+  const FLUSH_INTERVAL_MS = 180;
   const totalCount = candidateFiles.length;
   const isMultiple = totalCount > 1;
 
@@ -89,16 +91,41 @@ export async function addImages(files: FileList | File[]): Promise<void> {
     total: totalCount,
   };
 
-  try {
-    // 4. Process small batches consecutively
-    for (let i = 0; i < totalCount; i += BATCH_SIZE) {
-      const batch = candidateFiles.slice(i, i + BATCH_SIZE);
+  let pendingEntries: UploadedImage[] = [];
+  let lastFlushAt = performance.now();
 
-      // Process only this small chunk in parallel
-      const batchEntries: UploadedImage[] = await Promise.all(
-        batch.map(async (file) => {
+  const flushPending = (loadedCount: number) => {
+    if (pendingEntries.length === 0) return;
+    const toAppend = pendingEntries;
+    pendingEntries = [];
+
+    // Single atomic signal transaction avoids cascading re-renders
+    batch(() => {
+      uploadedImages.value = [...uploadedImages.value, ...toAppend];
+      uploadProgress.value = {
+        inProgress: true,
+        loaded: loadedCount,
+        total: totalCount,
+      };
+    });
+
+    if (isMultiple && totalCount > BATCH_SIZE) {
+      toast.update(toastId, {
+        title: `Cargando imágenes (${loadedCount} de ${totalCount})...`,
+      });
+    }
+  };
+
+  try {
+    // 4. Process small chunks consecutively and throttle store/DOM flushes
+    for (let i = 0; i < totalCount; i += BATCH_SIZE) {
+      const chunk = candidateFiles.slice(i, i + BATCH_SIZE);
+
+      const chunkEntries: UploadedImage[] = await Promise.all(
+        chunk.map(async (file) => {
           const previewUrl = URL.createObjectURL(file);
-          const { thumbnailUrl, naturalWidth, naturalHeight } = await createThumbnail(file, 150);
+          const { thumbnailUrl, naturalWidth, naturalHeight } =
+            await createThumbnail(file, 150, previewUrl);
 
           return {
             id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
@@ -114,26 +141,21 @@ export async function addImages(files: FileList | File[]): Promise<void> {
         })
       );
 
-      // Progressively append to the store so the user sees results immediately
-      uploadedImages.value = [...uploadedImages.value, ...batchEntries];
+      pendingEntries.push(...chunkEntries);
 
-      const loadedCount = Math.min(i + batch.length, totalCount);
+      const loadedCount = Math.min(i + chunk.length, totalCount);
+      const now = performance.now();
+      const shouldFlush =
+        i === 0 ||
+        loadedCount === totalCount ||
+        now - lastFlushAt >= FLUSH_INTERVAL_MS;
 
-      // Update reactive progress counter
-      uploadProgress.value = {
-        inProgress: true,
-        loaded: loadedCount,
-        total: totalCount,
-      };
-
-      // Dynamically update Toast title for multi-batch uploads
-      if (isMultiple && totalCount > BATCH_SIZE) {
-        toast.update(toastId, {
-          title: `Cargando imágenes (${loadedCount} de ${totalCount})...`,
-        });
+      if (shouldFlush) {
+        flushPending(loadedCount);
+        lastFlushAt = now;
       }
 
-      // Yield main thread so the browser can composite the frame smoothly
+      // Yield main thread so the browser can composite frames and handle input smoothly
       await yieldToMain();
     }
 
@@ -144,6 +166,7 @@ export async function addImages(files: FileList | File[]): Promise<void> {
       toast.success("Imagen lista para optimizar", 2000);
     }
   } catch (err: any) {
+    flushPending(uploadProgress.value.loaded + pendingEntries.length);
     console.error("[addImages] Error cargando imágenes:", err);
     toast.error("Error al procesar las imágenes", 3000);
   } finally {
