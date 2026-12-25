@@ -81,7 +81,13 @@ export function useImageResize({
       updateResizeOption("width", w);
       updateResizeOption("height", h);
     }
-  }, [debouncedWidth, debouncedHeight]);
+  }, [
+    debouncedWidth,
+    debouncedHeight,
+    resizeSettings.maintainAspectRatio,
+    originalDimensions.width,
+    originalDimensions.height,
+  ]);
 
   const handleWidthChange = (val: string) => {
     lastEdited.current = "width";
