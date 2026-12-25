@@ -30,3 +30,10 @@ export function updateBatchRenameSetting<K extends keyof BatchRenameSettings>(
     },
   };
 }
+
+export type BatchListColumns = 1 | 2;
+export const batchListColumns = signal<BatchListColumns>(1);
+
+export function toggleBatchListColumns() {
+  batchListColumns.value = batchListColumns.value === 1 ? 2 : 1;
+}

@@ -1,105 +1,52 @@
+import { useCallback } from "preact/hooks";
 import {
   uploadedImages,
   removeImage,
 } from "../../../lib/stores/uploadedImagesStore";
 import {
-  batchProcessedFiles,
   batchSettings,
   compressorSettings,
   selectedImageId,
   disposeItemSignals,
-  batchSoundEnabled,
   batchListColumns,
 } from "../../../lib/stores/index";
-import { useImageStats } from "../../../hooks/useImageStats";
-import { useBatchProgress } from "../../../hooks/useBatchProgress";
-import { CompactDropzone } from "./CompactDropzone";
 import { BatchProgressHeader } from "./batch/BatchProgressHeader";
+import { StudioEmptyState } from "./StudioEmptyState";
 import { VirtualizedList } from "./batch/VirtualizedList";
-import { toast } from "../../../lib/toastStore";
-import { useCallback } from "preact/hooks";
 
-interface BatchWorkspaceProps {
-  onFilesSelected: (files: FileList | File[]) => void;
-}
-
-export function BatchWorkspace({ onFilesSelected }: BatchWorkspaceProps) {
+export function BatchWorkspace() {
   const images = uploadedImages.value;
-  const processedFiles = batchProcessedFiles.value;
   const bSettings = batchSettings.value;
   const cSettings = compressorSettings.value;
-  const activeId = selectedImageId.value;
-  const soundEnabled = batchSoundEnabled.value;
   const columns = batchListColumns.value;
 
-  // metrics & savings
-  const {
-    allImagesOriginalSize,
-    totalProcessedOriginalSize,
-    totalProcessedCompressedSize,
-    totalPercentChange,
-  } = useImageStats(images, processedFiles);
+  const handleRemove = useCallback((id: string) => {
+    if (selectedImageId.value === id) {
+      selectedImageId.value = null;
+    }
+    removeImage(id);
+    disposeItemSignals(id);
+  }, []);
 
-  // execution progress, ETA, and sound notifications
-  const {
-    processedCount,
-    isProcessing,
-    etaText,
-  } = useBatchProgress(images.length);
+  const handleSelect = useCallback((id: string) => {
+    selectedImageId.value = id;
+  }, []);
 
-  const handleToggleSound = useCallback(() => {
-    batchSoundEnabled.value = !soundEnabled;
-    toast.info(
-      !soundEnabled
-        ? "Aviso activado al finalizar el lote"
-        : "Aviso desactivado"
-    );
-  }, [soundEnabled]);
-
-
-  const handleRemove = useCallback(
-    (id: string) => {
-      if (activeId === id) {
-        selectedImageId.value = null;
-      }
-      removeImage(id);
-      disposeItemSignals(id);
-    }, [activeId]);
-
-  const handleSelect = useCallback(
-    (id: string) => {
-      selectedImageId.value = id;
-    }, []);
-
-  const targetFormat = cSettings.format;
+  if (images.length === 0) {
+    return <StudioEmptyState />;
+  }
 
   return (
-    <div class="flex flex-col gap-3 h-full overflow-hidden min-w-0">
-      {/* Compact upload bar */}
-      <CompactDropzone onFilesSelected={onFilesSelected} />
+    <div class="flex flex-col flex-1 min-h-0 overflow-hidden min-w-0 rounded-xl bg-card/35 border border-white/[0.07]">
+      {/* Integrated top progress & controls strip (isolated subscriptions) */}
+      <BatchProgressHeader />
 
-      {/* Sleek Progress & Summary Header */}
-      <BatchProgressHeader
-        total={images.length}
-        processedCount={processedCount}
-        allImagesOriginalSize={allImagesOriginalSize}
-        totalProcessedOriginalSize={totalProcessedOriginalSize}
-        totalProcessedCompressedSize={totalProcessedCompressedSize}
-        totalPercentChange={totalPercentChange}
-        isProcessing={isProcessing}
-        hasProcessedFiles={processedFiles.length > 0}
-        etaText={etaText}
-        soundEnabled={soundEnabled}
-        onToggleSound={handleToggleSound}
-      />
-
-      {/* Virtualized List (1 column or 2 columns) */}
+      {/* Flat virtualized file queue */}
       <VirtualizedList
         images={images}
-        targetFormat={targetFormat}
+        targetFormat={cSettings.format}
         renameSettings={bSettings.rename}
         columns={columns}
-        activeId={activeId}
         onSelect={handleSelect}
         onRemove={handleRemove}
       />
