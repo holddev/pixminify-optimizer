@@ -38,10 +38,14 @@ export function CompressorInspector() {
     localHeight,
     handleWidthChange,
     handleHeightChange,
+    handleBlur,
+    handleToggleAspectRatio,
     handlePresetScale,
   } = useImageResize({
     previewUrl: selectedImage?.previewUrl,
     imageId: selectedImage?.id,
+    naturalWidth: selectedImage?.naturalWidth,
+    naturalHeight: selectedImage?.naturalHeight,
     resizeSettings: settings.resize,
   });
 
@@ -84,6 +88,8 @@ export function CompressorInspector() {
               localHeight={localHeight}
               onWidthChange={handleWidthChange}
               onHeightChange={handleHeightChange}
+              onBlur={handleBlur}
+              onToggleAspectRatio={handleToggleAspectRatio}
               onPresetScale={handlePresetScale}
             />
 

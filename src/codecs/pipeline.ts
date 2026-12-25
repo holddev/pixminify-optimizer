@@ -11,6 +11,8 @@ export interface PipelineOptions {
 export interface PipelineResult {
   resultBuffer: ArrayBuffer;
   mimeType: string;
+  width: number;
+  height: number;
 }
 
 /**
@@ -40,47 +42,63 @@ export async function runPipeline(
 
   // Step 3: Encoding (lazy loaded per selected format)
   const normFormat = (format || "webp").toLowerCase();
+  const outputWidth = currentImageData.width;
+  const outputHeight = currentImageData.height;
+
+  let encoded: { resultBuffer: ArrayBuffer; mimeType: string };
 
   switch (normFormat) {
     case "jpg":
     case "jpeg": {
       const { encodeJpegImage } = await import("./jpeg");
-      return await encodeJpegImage(currentImageData, {
+      encoded = await encodeJpegImage(currentImageData, {
         quality,
         ...options,
       });
+      break;
     }
 
     case "webp": {
       const { encodeWebpImage } = await import("./webp");
-      return await encodeWebpImage(currentImageData, {
+      encoded = await encodeWebpImage(currentImageData, {
         quality,
         ...options,
       });
+      break;
     }
 
     case "avif": {
       const { encodeAvifImage } = await import("./avif");
-      return await encodeAvifImage(currentImageData, {
+      encoded = await encodeAvifImage(currentImageData, {
         quality,
         ...options,
       });
+      break;
     }
 
     case "oxipng": {
       const { encodeOxipngImage } = await import("./png");
-      return await encodeOxipngImage(currentImageData, options as OxipngOptions);
+      encoded = await encodeOxipngImage(currentImageData, options as OxipngOptions);
+      break;
     }
 
     case "png": {
       const { encodePngImage } = await import("./png");
-      return await encodePngImage(currentImageData);
+      encoded = await encodePngImage(currentImageData);
+      break;
     }
 
     default: {
       const { encodeWebpImage } = await import("./webp");
-      return await encodeWebpImage(currentImageData, { quality });
+      encoded = await encodeWebpImage(currentImageData, { quality });
+      break;
     }
   }
+
+  return {
+    ...encoded,
+    width: outputWidth,
+    height: outputHeight,
+  };
 }
 

@@ -44,10 +44,14 @@ export function BatchInspector() {
     localHeight,
     handleWidthChange,
     handleHeightChange,
+    handleBlur,
+    handleToggleAspectRatio,
     handlePresetScale,
   } = useImageResize({
     previewUrl: selectedImage?.previewUrl,
     imageId: selectedImage?.id,
+    naturalWidth: selectedImage?.naturalWidth,
+    naturalHeight: selectedImage?.naturalHeight,
     resizeSettings: settings.resize,
   });
 
@@ -78,6 +82,8 @@ export function BatchInspector() {
             localHeight={localHeight}
             onWidthChange={handleWidthChange}
             onHeightChange={handleHeightChange}
+            onBlur={handleBlur}
+            onToggleAspectRatio={handleToggleAspectRatio}
             onPresetScale={handlePresetScale}
           />
 

@@ -8,6 +8,13 @@ import type { CompressorSettings, OutputFormat, ProcessedImageResult } from "../
 
 export type CompressionResult = ProcessedImageResult;
 
+interface WorkerTaskResult {
+  resultBuffer: ArrayBuffer;
+  type: string;
+  outputWidth?: number;
+  outputHeight?: number;
+}
+
 interface WorkerTask {
   id: string;
   bitmap?: ImageBitmap;
@@ -17,7 +24,7 @@ interface WorkerTask {
   format: OutputFormat;
   quality: number;
   options?: Record<string, any>;
-  resolve: (res: { resultBuffer: ArrayBuffer; type: string }) => void;
+  resolve: (res: WorkerTaskResult) => void;
   reject: (err: Error) => void;
 }
 
@@ -79,7 +86,7 @@ class ImageCompressorPool {
     format: OutputFormat,
     quality: number,
     options?: Record<string, any>
-  ): Promise<{ resultBuffer: ArrayBuffer; type: string }> {
+  ): Promise<WorkerTaskResult> {
     this.initPool();
 
     return new Promise((resolve, reject) => {
@@ -107,7 +114,7 @@ class ImageCompressorPool {
     format: OutputFormat,
     quality: number,
     options?: Record<string, any>
-  ): Promise<{ resultBuffer: ArrayBuffer; type: string }> {
+  ): Promise<WorkerTaskResult> {
     this.initPool();
 
     return new Promise((resolve, reject) => {
@@ -135,13 +142,13 @@ class ImageCompressorPool {
       const { worker } = freeWorkerObj;
 
       const handleMessage = (e: MessageEvent) => {
-        const { id, success, resultBuffer, type, error } = e.data;
+        const { id, success, resultBuffer, type, outputWidth, outputHeight, error } = e.data;
         if (id === task.id) {
           worker.removeEventListener("message", handleMessage);
           freeWorkerObj.busy = false;
 
           if (success && resultBuffer) {
-            task.resolve({ resultBuffer, type });
+            task.resolve({ resultBuffer, type, outputWidth, outputHeight });
           } else {
             task.reject(new Error(error || "Fallo en compresión de imagen"));
           }
@@ -214,13 +221,11 @@ export async function compressSingleImage(
 ): Promise<ProcessedImageResult> {
   const t0 = performance.now();
   const bitmap = await createImageBitmap(file);
+  const srcWidth = bitmap.width;
+  const srcHeight = bitmap.height;
 
-  const { resultBuffer, type } = await compressorPool.runBitmapTask(
-    bitmap,
-    format,
-    quality,
-    options
-  );
+  const { resultBuffer, type, outputWidth, outputHeight } =
+    await compressorPool.runBitmapTask(bitmap, format, quality, options);
 
   const t1 = performance.now();
   const processTimeMs = Math.max(1, Math.round(t1 - t0));
@@ -246,6 +251,8 @@ export async function compressSingleImage(
     processTimeMs,
     format,
     quality,
+    outputWidth: outputWidth || srcWidth,
+    outputHeight: outputHeight || srcHeight,
   };
 }
 

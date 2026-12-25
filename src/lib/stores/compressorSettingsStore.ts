@@ -83,6 +83,13 @@ export function updateResizeOption<K extends keyof ResizeOptions>(
   };
 }
 
+export function updateResizeOptions(partial: Partial<ResizeOptions>) {
+  compressorSettings.value = {
+    ...compressorSettings.value,
+    resize: { ...compressorSettings.value.resize, ...partial },
+  };
+}
+
 export function updateQuantizeOption<K extends keyof QuantizeOptions>(
   key: K,
   value: QuantizeOptions[K]

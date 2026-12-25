@@ -12,6 +12,8 @@ interface Props {
   localHeight: number | string;
   onWidthChange: (val: string) => void;
   onHeightChange: (val: string) => void;
+  onBlur: () => void;
+  onToggleAspectRatio: () => void;
   onPresetScale: (fraction: number) => void;
 }
 
@@ -21,6 +23,8 @@ export function ResizeControls({
   localHeight,
   onWidthChange,
   onHeightChange,
+  onBlur,
+  onToggleAspectRatio,
   onPresetScale,
 }: Props) {
   return (
@@ -48,6 +52,7 @@ export function ResizeControls({
               max={10000}
               value={localWidth}
               onInput={(e) => onWidthChange((e.target as HTMLInputElement).value)}
+              onBlur={onBlur}
               sizeVariant="sm"
             />
 
@@ -58,9 +63,7 @@ export function ResizeControls({
                   ? "Proporción bloqueada"
                   : "Proporción libre"
               }
-              onClick={() =>
-                updateResizeOption("maintainAspectRatio", !resize.maintainAspectRatio)
-              }
+              onClick={onToggleAspectRatio}
               class={cn(
                 "p-2 mb-0.5 rounded-lg border text-xs transition-all cursor-pointer",
                 resize.maintainAspectRatio
@@ -82,6 +85,7 @@ export function ResizeControls({
               max={10000}
               value={localHeight}
               onInput={(e) => onHeightChange((e.target as HTMLInputElement).value)}
+              onBlur={onBlur}
               sizeVariant="sm"
             />
           </div>

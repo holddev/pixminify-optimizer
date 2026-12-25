@@ -21,6 +21,8 @@ export interface CompressionWorkerResponse {
   success: boolean;
   resultBuffer?: ArrayBuffer;
   type?: string;
+  outputWidth?: number;
+  outputHeight?: number;
   error?: string;
 }
 
@@ -51,15 +53,18 @@ const handleCompressionMessage = async (e: MessageEvent<CompressionWorkerTask>) 
       throw new Error("Datos de imagen no proporcionados para compresión");
     }
 
-    const { resultBuffer, mimeType } = await runPipeline(
-      imageData,
-      format,
-      quality,
-      options
-    );
+    const { resultBuffer, mimeType, width: outputWidth, height: outputHeight } =
+      await runPipeline(imageData, format, quality, options);
 
     (self as any).postMessage(
-      { id, success: true, resultBuffer, type: mimeType } as CompressionWorkerResponse,
+      {
+        id,
+        success: true,
+        resultBuffer,
+        type: mimeType,
+        outputWidth,
+        outputHeight,
+      } as CompressionWorkerResponse,
       [resultBuffer]
     );
   } catch (err: any) {

@@ -79,6 +79,8 @@ export interface CompressionResultState {
   processTimeMs: number;
   format: OutputFormat;
   quality: number;
+  outputWidth?: number;
+  outputHeight?: number;
 }
 
 export interface ProcessedImageResult extends CompressionResultState {
