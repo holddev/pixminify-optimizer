@@ -7,6 +7,9 @@ import {
   applyBrushStroke,
   finishBrushStroke,
   saveHistorySnapshot,
+  applySamPoint,
+  requestSamHover,
+  clearSamHover,
 } from "../lib/stores/bgRemovalStore";
 
 interface UseBgRemovalCanvasOptions {
@@ -27,23 +30,26 @@ export function useBgRemovalCanvas({
 }: UseBgRemovalCanvasOptions) {
   const resultCanvasRef = useRef<HTMLCanvasElement>(null);
 
-  // Initialize engine when active image changes
+  // Initialize engine when active image changes (with cancellation guard for rapid switching)
   useEffect(() => {
-    if (selected?.file) {
-      initImageInEngine(selected.file).then(() => {
-        if (resultCanvasRef.current) {
-          bgRemovalEngine.attachCanvas(resultCanvasRef.current);
-        }
-      });
-    }
+    if (!selected?.file) return;
+    let cancelled = false;
+    initImageInEngine(selected.file, selected.id).then(() => {
+      if (!cancelled && resultCanvasRef.current) {
+        bgRemovalEngine.attachCanvas(resultCanvasRef.current);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [selected?.id, selected?.file]);
 
-  // Keep canvas attached whenever ref is mounted
+  // Attach canvas only when active image mounts/changes (instead of every render)
   useEffect(() => {
     if (resultCanvasRef.current && bgRemovalEngine.isReady) {
       bgRemovalEngine.attachCanvas(resultCanvasRef.current);
     }
-  });
+  }, [selected?.id]);
 
   // Color picker click on CompareCanvas (Gotero)
   const handleColorPicked = useCallback(
@@ -53,6 +59,28 @@ export function useBgRemovalCanvas({
     },
     [selected]
   );
+
+  // SlimSAM point click on CompareCanvas (Selector de objetos)
+  const handleSamClick = useCallback(
+    async ({ imgX, imgY }: { imgX: number; imgY: number }) => {
+      if (!selected) return;
+      await applySamPoint(selected.id, selected.file, imgX, imgY);
+    },
+    [selected]
+  );
+
+  // SlimSAM live hover detection
+  const handleSamHover = useCallback(
+    ({ imgX, imgY }: { imgX: number; imgY: number }) => {
+      if (!selected) return;
+      requestSamHover(selected.id, selected.file, imgX, imgY);
+    },
+    [selected]
+  );
+
+  const handleSamLeave = useCallback(() => {
+    clearSamHover();
+  }, []);
 
   // Brush stroke starting -> record history snapshot for undo
   const handleBrushStrokeStart = useCallback(() => {
@@ -98,6 +126,9 @@ export function useBgRemovalCanvas({
     handleBrushStrokeStart,
     handleBrushStroke,
     handleBrushStrokeEnd,
+    handleSamClick,
+    handleSamHover,
+    handleSamLeave,
   };
 }
 

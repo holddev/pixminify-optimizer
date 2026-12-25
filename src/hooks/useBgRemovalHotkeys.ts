@@ -5,6 +5,9 @@ import {
   setManualTool,
   setBrushSize,
   toggleViewMode,
+  setRemovalMethod,
+  removalMethod,
+  type ManualTool,
 } from "../lib/stores/bgRemovalStore";
 
 interface UseBgRemovalHotkeysOptions {
@@ -49,16 +52,25 @@ export function useBgRemovalHotkeys({
         return;
       }
 
+      // Manual tools are shared by the Color and AI tabs (the AI result is a
+      // refinable base); only leave the SAM tab when picking a manual tool.
+      const activateManualTool = (tool: ManualTool) => {
+        if (removalMethod.value === "sam") {
+          setRemovalMethod("magic-wand");
+        }
+        setManualTool(tool);
+      };
+
       if (e.key === "b" || e.key === "B") {
-        setManualTool("erase");
+        activateManualTool("erase");
         return;
       }
       if (e.key === "r" || e.key === "R") {
-        setManualTool("restore");
+        activateManualTool("restore");
         return;
       }
       if (e.key === "w" || e.key === "W" || e.key === "i" || e.key === "I") {
-        setManualTool("picker");
+        activateManualTool("picker");
         return;
       }
       if (e.key === "h" || e.key === "H") {
