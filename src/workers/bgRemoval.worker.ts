@@ -8,9 +8,23 @@
  * ─────────────────────────────────────────────────────────────────
  */
 
-import { removeBackground, preload } from "@imgly/background-removal";
-
 export type ModelType = "isnet_quint8" | "isnet_fp16" | "isnet";
+
+type ImglyModule = typeof import("@imgly/background-removal");
+
+let imglyPromise: Promise<ImglyModule> | null = null;
+
+/**
+ * The library is loaded with a dynamic import so the worker bundle stays
+ * light and the ~MBs of imgly runtime are only fetched when a model is
+ * actually activated.
+ */
+function getImgly(): Promise<ImglyModule> {
+  if (!imglyPromise) {
+    imglyPromise = import("@imgly/background-removal");
+  }
+  return imglyPromise;
+}
 
 export interface ProgressEvent {
   key: string;
@@ -30,7 +44,14 @@ export type BgWorkerOutMessage =
   | { type: "READY"; hasWebGpu: boolean }
   | { type: "PROGRESS"; id?: string; event: ProgressEvent }
   | { type: "PRELOAD_DONE"; model: ModelType }
-  | { type: "RESULT"; id: string; blob: Blob }
+  | {
+      type: "RESULT";
+      id: string;
+      /** Alpha channel (0 = transparent, 255 = visible) at original resolution. */
+      mask: Uint8Array;
+      width: number;
+      height: number;
+    }
   | { type: "ERROR"; id?: string; error: string };
 
 let cachedWebGpuSupport: boolean | null = null;
@@ -121,6 +142,7 @@ async function preloadWithFallback(
 ): Promise<void> {
   const hasGpu = await checkWebGpuSupport();
   const initialDevice: "gpu" | "cpu" = hasGpu ? "gpu" : "cpu";
+  const { preload } = await getImgly();
 
   try {
     const config = buildConfig(model, initialDevice, onProgress);
@@ -146,6 +168,7 @@ async function removeWithFallback(
 ): Promise<Blob> {
   const hasGpu = await checkWebGpuSupport();
   const initialDevice: "gpu" | "cpu" = hasGpu ? "gpu" : "cpu";
+  const { removeBackground } = await getImgly();
 
   try {
     const config = buildConfig(model, initialDevice, onProgress);
@@ -165,6 +188,36 @@ async function removeWithFallback(
       return await removeBackground(imageBlob, cpuConfig);
     }
     throw err;
+  }
+}
+
+/**
+ * Decodes the imgly PNG inside the worker and extracts only its alpha channel
+ * as a transferable mask, so the main thread never pays a full-res decode or
+ * a `getImageData` readback for the AI result.
+ */
+async function extractAlphaMask(
+  blob: Blob
+): Promise<{ mask: Uint8Array; width: number; height: number }> {
+  const bitmap = await createImageBitmap(blob);
+  try {
+    const width = bitmap.width;
+    const height = bitmap.height;
+    const canvas = new OffscreenCanvas(width, height);
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) throw new Error("No se pudo crear el lienzo para extraer la máscara.");
+
+    ctx.drawImage(bitmap, 0, 0);
+    const data = ctx.getImageData(0, 0, width, height).data;
+    const mask = new Uint8Array(width * height);
+
+    for (let i = 0; i < mask.length; i++) {
+      mask[i] = data[i * 4 + 3];
+    }
+
+    return { mask, width, height };
+  } finally {
+    bitmap.close();
   }
 }
 
@@ -201,7 +254,14 @@ self.addEventListener("message", async (e: MessageEvent<BgWorkerInMessage>) => {
         const resultBlob = await removeWithFallback(imageBlob, model, (event) => {
           self.postMessage({ type: "PROGRESS", id, event } as BgWorkerOutMessage);
         });
-        self.postMessage({ type: "RESULT", id, blob: resultBlob } as BgWorkerOutMessage);
+        const { mask, width, height } = await extractAlphaMask(resultBlob);
+        (
+          self as unknown as {
+            postMessage: (message: unknown, transfer?: Transferable[]) => void;
+          }
+        ).postMessage({ type: "RESULT", id, mask, width, height } as BgWorkerOutMessage, [
+          mask.buffer,
+        ]);
       } catch (err: any) {
         self.postMessage({
           type: "ERROR",
