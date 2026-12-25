@@ -3,11 +3,21 @@ import { useRef, useCallback, useEffect } from "preact/hooks";
 import type { RefObject } from "preact";
 import { getLetterboxImageCoords } from "../utils/geometry";
 
+export type CompareActiveTool =
+  | "none"
+  | "picker"
+  | "erase"
+  | "restore"
+  | "sam-add"
+  | "sam-subtract";
+
 interface UseCompareCanvasToolsProps {
   containerRef: RefObject<HTMLDivElement>;
-  activeTool?: "none" | "picker" | "erase" | "restore";
+  activeTool?: CompareActiveTool;
   brushRadius?: number;
   isSpacePressed?: boolean;
+  /** false in "cutout" mode: the comparison slider stays disabled. */
+  comparisonEnabled?: boolean;
   pointerHandlers: {
     onPointerDown: (e: PointerEvent) => void;
     onPointerMove: (e: PointerEvent) => void;
@@ -18,6 +28,9 @@ interface UseCompareCanvasToolsProps {
   onBrushStrokeStart?: () => void;
   onBrushStroke?: (coords: { imgX: number; imgY: number; radius: number; action: "erase" | "restore" }) => void;
   onBrushStrokeEnd?: () => void;
+  onSamClick?: (coords: { imgX: number; imgY: number; clientX: number; clientY: number }) => void;
+  onSamHover?: (coords: { imgX: number; imgY: number; clientX: number; clientY: number }) => void;
+  onSamLeave?: () => void;
 }
 
 export function useCompareCanvasTools({
@@ -25,20 +38,26 @@ export function useCompareCanvasTools({
   activeTool = "none",
   brushRadius = 35,
   isSpacePressed = false,
+  comparisonEnabled = true,
   pointerHandlers,
   onColorPicked,
   onBrushStrokeStart,
   onBrushStroke,
   onBrushStrokeEnd,
+  onSamClick,
+  onSamHover,
+  onSamLeave,
 }: UseCompareCanvasToolsProps) {
   const originalImgRef = useRef<HTMLImageElement>(null);
   const isPaintingRef = useRef(false);
   const cursorRef = useRef<HTMLDivElement>(null);
 
+  const isSamActive =
+    (activeTool === "sam-add" || activeTool === "sam-subtract") && !isSpacePressed;
   const isHandActive = activeTool === "none" || isSpacePressed;
   const isInteractivePicker = activeTool === "picker" && !isSpacePressed;
   const isInteractiveBrush = (activeTool === "erase" || activeTool === "restore") && !isSpacePressed;
-  const isToolActive = (isInteractiveBrush || isInteractivePicker) && !isSpacePressed;
+  const isToolActive = (isInteractiveBrush || isInteractivePicker || isSamActive) && !isSpacePressed;
 
   // Hide custom cursor whenever tool is not brush
   useEffect(() => {
@@ -53,8 +72,11 @@ export function useCompareCanvasTools({
     // 1. Buttons & UI controls always handle themselves
     if (target.closest("button") || target.closest("[data-no-brush]")) return;
 
-    // 2. Slider elements: delegate to gesture handler
-    if (target.closest(".slider-drag-handle") || target.closest(".slider-drag-line")) {
+    // 2. Slider elements: delegate to gesture handler (split mode only)
+    if (
+      comparisonEnabled &&
+      (target.closest(".slider-drag-handle") || target.closest(".slider-drag-line"))
+    ) {
       pointerHandlers.onPointerDown(e);
       return;
     }
@@ -72,6 +94,16 @@ export function useCompareCanvasTools({
           });
           return; // Picker is a single click
         }
+        if (isSamActive) {
+          onSamLeave?.();
+          onSamClick?.({
+            imgX: coords.imgX,
+            imgY: coords.imgY,
+            clientX: e.clientX,
+            clientY: e.clientY,
+          });
+          return; // SAM point is a single click
+        }
         if (isInteractiveBrush && (activeTool === "erase" || activeTool === "restore")) {
           isPaintingRef.current = true;
           onBrushStrokeStart?.();
@@ -88,15 +120,16 @@ export function useCompareCanvasTools({
 
     // 4. Gesture handler (pan, pinch, double-tap)
     pointerHandlers.onPointerDown(e);
-  }, [pointerHandlers, isToolActive, isInteractivePicker, isInteractiveBrush, activeTool, brushRadius, onColorPicked, onBrushStrokeStart, onBrushStroke]);
+  }, [pointerHandlers, isToolActive, isInteractivePicker, isSamActive, isInteractiveBrush, activeTool, brushRadius, onColorPicked, onSamClick, onSamLeave, onBrushStrokeStart, onBrushStroke, comparisonEnabled]);
 
   const handlePointerMove = useCallback((e: PointerEvent) => {
     const target = e.target as HTMLElement;
     const isOverControl = Boolean(
       target.closest("button") ||
       target.closest("[data-no-brush]") ||
-      target.closest(".slider-drag-handle") ||
-      target.closest(".slider-drag-line")
+      (comparisonEnabled &&
+        (target.closest(".slider-drag-handle") ||
+          target.closest(".slider-drag-line")))
     );
 
     // Track zero-state brush cursor directly on DOM without useState
@@ -109,6 +142,29 @@ export function useCompareCanvasTools({
         const y = e.clientY - rect.top;
         cursorRef.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
         cursorRef.current.style.display = "block";
+      }
+    }
+
+    // Live SlimSAM hover detection (mouse/trackpad only).
+    if (isSamActive && e.pointerType !== "touch") {
+      if (isOverControl) {
+        onSamLeave?.();
+      } else if (e.buttons === 0) {
+        const coords = getLetterboxImageCoords(
+          e.clientX,
+          e.clientY,
+          originalImgRef.current
+        );
+        if (coords) {
+          onSamHover?.({
+            imgX: coords.imgX,
+            imgY: coords.imgY,
+            clientX: e.clientX,
+            clientY: e.clientY,
+          });
+        } else {
+          onSamLeave?.();
+        }
       }
     }
 
@@ -128,7 +184,7 @@ export function useCompareCanvasTools({
 
     // Gesture handler (slider drag, pan, pinch)
     pointerHandlers.onPointerMove(e);
-  }, [pointerHandlers, isInteractiveBrush, activeTool, brushRadius, containerRef, onBrushStroke]);
+  }, [pointerHandlers, isInteractiveBrush, isSamActive, activeTool, brushRadius, containerRef, onBrushStroke, onSamHover, onSamLeave, comparisonEnabled]);
 
   const handlePointerUp = useCallback((e: PointerEvent) => {
     if (isPaintingRef.current) {
@@ -147,8 +203,9 @@ export function useCompareCanvasTools({
     if (cursorRef.current) {
       cursorRef.current.style.display = "none";
     }
+    onSamLeave?.();
     pointerHandlers.onPointerCancel(e);
-  }, [pointerHandlers, onBrushStrokeEnd]);
+  }, [pointerHandlers, onBrushStrokeEnd, onSamLeave]);
 
   const handleMouseLeave = useCallback(() => {
     if (isPaintingRef.current) {
@@ -158,7 +215,8 @@ export function useCompareCanvasTools({
     if (cursorRef.current) {
       cursorRef.current.style.display = "none";
     }
-  }, [onBrushStrokeEnd]);
+    onSamLeave?.();
+  }, [onBrushStrokeEnd, onSamLeave]);
 
   return {
     originalImgRef,
@@ -166,6 +224,7 @@ export function useCompareCanvasTools({
     isHandActive,
     isInteractivePicker,
     isInteractiveBrush,
+    isSamActive,
     pointerEvents: {
       onPointerDown: handlePointerDown,
       onPointerMove: handlePointerMove,

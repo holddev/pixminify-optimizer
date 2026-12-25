@@ -1,15 +1,22 @@
 import { useState, useRef, useEffect, useCallback } from "preact/hooks";
+import type { CompareActiveTool } from "./useCompareCanvasTools";
 
 interface UseCompareGesturesOptions {
   initialSliderPos?: number;
   initialZoom?: number;
-  activeTool?: "none" | "picker" | "erase" | "restore";
+  activeTool?: CompareActiveTool;
+  /** Bloquea zoom/pan y restablece la vista a la imagen original */
+  disabled?: boolean;
+  /** false in "cutout" mode: the comparison slider stays fully disabled. */
+  comparisonEnabled?: boolean;
 }
 
 export function useCompareGestures({
   initialSliderPos = 50,
   initialZoom = 1,
   activeTool = "none",
+  disabled = false,
+  comparisonEnabled = true,
 }: UseCompareGesturesOptions = {}) {
   // states used for initial render
   const [sliderPos, setSliderPos] = useState(initialSliderPos);
@@ -23,11 +30,14 @@ export function useCompareGestures({
 
   // Spacebar panning listener (Photoshop/Figma standard)
   useEffect(() => {
+    if (disabled) return;
+
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
       if (
         e.code === "Space" &&
         !e.repeat &&
-        !(e.target as HTMLElement)?.matches("input, textarea, select")
+        !target?.matches("input, textarea, select, button, a, [contenteditable='true']")
       ) {
         e.preventDefault();
         setIsSpacePressed(true);
@@ -46,7 +56,7 @@ export function useCompareGestures({
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
     };
-  }, []);
+  }, [disabled]);
 
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -182,6 +192,7 @@ export function useCompareGestures({
     if (!container) return;
 
     const handleWheel = (e: WheelEvent) => {
+      if (disabled) return;
       e.preventDefault();
       const zoomFactor = 0.15;
       const direction = e.deltaY < 0 ? 1 : -1;
@@ -198,10 +209,11 @@ export function useCompareGestures({
     return () => {
       container.removeEventListener("wheel", handleWheel);
     };
-  }, [requestUpdate]);
+  }, [requestUpdate, disabled]);
 
   // ── Multi-Touch & Pointer Drag Handlers ──
   const onPointerDown = (e: PointerEvent) => {
+    if (disabled) return;
     // Ignore clicks on control overlays / buttons / toolbars
     const target = e.target as HTMLElement | null;
     if (target && (target.closest("button") || target.closest("[data-no-brush]"))) {
@@ -224,7 +236,8 @@ export function useCompareGestures({
     const isNearSlider = Math.abs(touchX - currentSliderPixelX) <= 28;
 
     // 1. Comparison slider ALWAYS has top priority regardless of active tool!
-    if (isSliderElement || isNearSlider) {
+    //    But only in split mode; in cutout mode there is no divider to grab.
+    if (comparisonEnabled && (isSliderElement || isNearSlider)) {
       activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       try {
         container.setPointerCapture(e.pointerId);
@@ -301,6 +314,7 @@ export function useCompareGestures({
   };
 
   const onPointerMove = (e: PointerEvent) => {
+    if (disabled) return;
     if (!activePointers.current.has(e.pointerId)) return;
     activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 

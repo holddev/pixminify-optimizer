@@ -1,8 +1,13 @@
 
-import type { Ref } from "preact";
+import type { ComponentChildren, Ref } from "preact";
 import { cn } from "../../../lib/utils";
+import { useElementSize } from "../../../hooks/useElementSize";
 import { useCompareGestures } from "../../../hooks/useCompareGestures";
-import { useCompareCanvasTools } from "../../../hooks/useCompareCanvasTools";
+import {
+  useCompareCanvasTools,
+  type CompareActiveTool,
+} from "../../../hooks/useCompareCanvasTools";
+import type { SamHoverMask, SamPoint } from "../../../lib/stores/bgRemovalStore";
 import { CompareLayers } from "./compare/CompareLayers";
 import { CompareSplitDivider } from "./compare/CompareSplitDivider";
 import { CompareBrushCursor } from "./compare/CompareBrushCursor";
@@ -29,13 +34,27 @@ interface CompareCanvasProps {
   isIncrease?: boolean;
   hasEdits?: boolean;
   // Interactive Masking & Picking Extensions
-  activeTool?: "none" | "picker" | "erase" | "restore";
+  activeTool?: CompareActiveTool;
   brushRadius?: number;
   viewMode?: "split" | "cutout";
   onColorPicked?: (coords: { imgX: number; imgY: number; clientX: number; clientY: number }) => void;
   onBrushStrokeStart?: () => void;
   onBrushStroke?: (coords: { imgX: number; imgY: number; radius: number; action: "erase" | "restore" }) => void;
   onBrushStrokeEnd?: () => void;
+  onSamClick?: (coords: { imgX: number; imgY: number; clientX: number; clientY: number }) => void;
+  /** Live object detection while the cursor moves over the canvas. */
+  onSamHover?: (coords: { imgX: number; imgY: number; clientX: number; clientY: number }) => void;
+  onSamLeave?: () => void;
+  /** SlimSAM point markers drawn over the resulting image. */
+  samPoints?: SamPoint[];
+  /** SlimSAM live hover mask overlay. */
+  samHover?: SamHoverMask | null;
+  originalWidth?: number;
+  originalHeight?: number;
+  /** Bloquea zoom/pan (p. ej. mientras se procesa con IA) */
+  locked?: boolean;
+  /** Overlay que sigue el zoom/pan de la imagen (p. ej. onda de partículas). */
+  overlay?: ComponentChildren;
 }
 
 export function CompareCanvas({
@@ -63,6 +82,15 @@ export function CompareCanvas({
   onBrushStrokeStart,
   onBrushStroke,
   onBrushStrokeEnd,
+  onSamClick,
+  onSamHover,
+  onSamLeave,
+  samPoints = [],
+  samHover = null,
+  originalWidth,
+  originalHeight,
+  locked = false,
+  overlay,
 }: CompareCanvasProps) {
   const {
     zoom,
@@ -74,7 +102,11 @@ export function CompareCanvas({
     zoomOut,
     resetView,
     pointerHandlers,
-  } = useCompareGestures({ activeTool });
+  } = useCompareGestures({
+    activeTool,
+    disabled: locked,
+    comparisonEnabled: viewMode === "split",
+  });
 
   const {
     originalImgRef,
@@ -82,42 +114,50 @@ export function CompareCanvas({
     isHandActive,
     isInteractivePicker,
     isInteractiveBrush,
+    isSamActive,
     pointerEvents,
   } = useCompareCanvasTools({
     containerRef,
     activeTool,
     brushRadius,
     isSpacePressed,
+    comparisonEnabled: viewMode === "split",
     pointerHandlers,
     onColorPicked,
     onBrushStrokeStart,
     onBrushStroke,
     onBrushStrokeEnd,
+    onSamClick,
+    onSamHover,
+    onSamLeave,
   });
+
+  // Size of the untransformed canvas area, used to place SlimSAM markers.
+  const containerSize = useElementSize(containerRef);
 
   return (
     <div
       ref={containerRef}
       class={cn(
-        "relative w-full aspect-video rounded-lg overflow-hidden select-none touch-none group/canvas",
-        // Cursor logic — slider and panning take visual priority
-        isSliderDragging
-          ? "cursor-col-resize"
-          : isPanningState
-            ? "cursor-grabbing"
-            : isHandActive
-              ? "cursor-grab"
-              : isInteractivePicker
-                ? "cursor-crosshair"
-                : isInteractiveBrush
-                  ? "cursor-none"
-                  : "cursor-grab",
+        "relative w-full aspect-video rounded-lg overflow-hidden select-none touch-none group/canvas checkerboard-surface",
+        // Slider and panning take visual priority (split mode only)
+        locked
+          ? "cursor-progress"
+          : viewMode === "split" && isSliderDragging
+            ? "cursor-col-resize"
+            : isPanningState
+              ? "cursor-grabbing"
+              : isHandActive
+                ? "cursor-grab"
+                : isInteractivePicker || isSamActive
+                  ? "cursor-crosshair"
+                  : isInteractiveBrush
+                    ? "cursor-none"
+                    : "cursor-grab",
         className
       )}
-      {...pointerEvents}
+      {...(locked ? {} : pointerEvents)}
       style={{
-        backgroundImage: "url('/img/checkerboard_small.webp')",
-        backgroundRepeat: "repeat",
         touchAction: "none",
         userSelect: "none",
         WebkitUserSelect: "none",
@@ -140,10 +180,34 @@ export function CompareCanvas({
         hasEdits={hasEdits}
         activeTool={activeTool}
         viewMode={viewMode}
+        samPoints={samPoints}
+        samHover={samHover}
+        originalWidth={originalWidth}
+        originalHeight={originalHeight}
+        containerWidth={containerSize.width}
+        containerHeight={containerSize.height}
+        overlay={overlay}
       />
 
       {/* Slider Split Line */}
-      <CompareSplitDivider isDragging={isSliderDragging} viewMode={viewMode} />
+      <CompareSplitDivider
+        isDragging={isSliderDragging}
+        viewMode={viewMode}
+        onSliderDragStart={(e) => {
+          // Dragging the divider overrides tool actions (brush/picker/SAM)
+          // but only when the comparison slider exists (split mode).
+          if (viewMode !== "split") return;
+          pointerHandlers.onPointerDown(e as unknown as PointerEvent);
+        }}
+        onSliderDragMove={(e) => {
+          if (viewMode !== "split") return;
+          pointerHandlers.onPointerMove(e as unknown as PointerEvent);
+        }}
+        onSliderDragEnd={(e) => {
+          if (viewMode !== "split") return;
+          pointerHandlers.onPointerUp(e as unknown as PointerEvent);
+        }}
+      />
 
       {/* Stats Overlay */}
       <CompareStatsOverlay

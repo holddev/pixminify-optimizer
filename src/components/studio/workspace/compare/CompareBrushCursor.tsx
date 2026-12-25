@@ -1,9 +1,10 @@
 import type { Ref } from "preact";
 import { cn } from "../../../../lib/utils";
+import type { CompareActiveTool } from "../../../../hooks/useCompareCanvasTools";
 
 interface Props {
   cursorRef: Ref<HTMLDivElement>;
-  activeTool: "none" | "picker" | "erase" | "restore";
+  activeTool: CompareActiveTool;
   brushRadius: number;
 }
 
