@@ -6,7 +6,7 @@ import type { ComponentType } from "preact";
 interface StripActionDockProps {
   onDownload?: () => void;
   canDownload: boolean;
-  isCompressing: boolean;
+  isProcessing?: boolean;
   inspectorOpen: boolean;
   onToggleInspector: () => void;
   downloadTitle?: string;
@@ -16,7 +16,7 @@ interface StripActionDockProps {
 export function StripActionDock({
   onDownload,
   canDownload,
-  isCompressing,
+  isProcessing = false,
   inspectorOpen,
   onToggleInspector,
   downloadTitle = "Descargar",
@@ -33,23 +33,23 @@ export function StripActionDock({
             fillDirection="up"
             type="button"
             onClick={onDownload}
-            disabled={!canDownload || isCompressing}
+            disabled={!canDownload || isProcessing}
             aria-label={
-              isCompressing
+              isProcessing
                 ? "Procesando..."
                 : canDownload
                   ? downloadTitle
                   : "No hay imagen lista para descargar"
             }
             title={
-              isCompressing
+              isProcessing
                 ? "Procesando..."
                 : canDownload
                   ? downloadTitle
                   : "No hay imagen lista para descargar"
             }
           >
-            {isCompressing ? (
+            {isProcessing ? (
               <Loader2Icon class="size-4 sm:size-4.5 md:size-5 animate-spin text-primary" />
             ) : CustomDownloadIcon ? (
               <CustomDownloadIcon class="size-4 sm:size-4.5 md:size-5 transition-transform group-hover:translate-y-0.5" />
@@ -57,7 +57,7 @@ export function StripActionDock({
               <DownloadIcon class="size-4 sm:size-4.5 md:size-5 transition-transform group-hover:translate-y-0.5" />
             )}
           </Button>
-          {canDownload && !isCompressing && (
+          {canDownload && !isProcessing && (
             <span class="absolute top-1 right-1 size-1.5 rounded-full bg-primary border border-primary/20 animate-pulse" />
           )}
         </div>

@@ -7,3 +7,4 @@ export * from "./format";
 export * from "./naming";
 export * from "./sound";
 export * from "./zip";
+export * from "./geometry";
