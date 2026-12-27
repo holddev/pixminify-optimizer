@@ -12,65 +12,135 @@ export const ASPECT_RATIOS: Record<AspectRatioPreset, number | null> = {
   "21:9": 21 / 9,
 };
 
+export const WATERMARK_REFERENCE_WIDTH = 1000;
+export const TILED_OPACITY_FACTOR = 0.45;
+export const DEFAULT_TILED_TEXT_ROTATION = -30;
+export const DEFAULT_TILED_LOGO_ROTATION = -25;
+
 export const SOCIAL_PRESETS_INFO: Record<
   AspectRatioPreset,
-  { label: string; ratioText: string; description: string; icon: string }
+  { label: string; ratioText: string; description: string }
 > = {
   free: {
     label: "Libre",
     ratioText: "Personalizado",
     description: "Sin restricción de proporciones",
-    icon: "Maximize2",
   },
   "1:1": {
     label: "Cuadrado",
     ratioText: "1:1",
     description: "Instagram Post, Avatar, WhatsApp",
-    icon: "Square",
   },
   "9:16": {
     label: "Vertical",
     ratioText: "9:16",
     description: "TikTok, Reels, IG Stories, Shorts",
-    icon: "Smartphone",
   },
   "16:9": {
     label: "Panorámico",
     ratioText: "16:9",
     description: "YouTube Vídeo, Miniatura, Twitter",
-    icon: "Tv",
   },
   "4:5": {
     label: "Retrato",
     ratioText: "4:5",
     description: "Instagram Post Retrato Vertical",
-    icon: "Image",
   },
   "4:3": {
     label: "Estándar",
     ratioText: "4:3",
     description: "Fotografía estándar y web clásica",
-    icon: "Monitor",
   },
   "3:2": {
     label: "Cámara",
     ratioText: "3:2",
     description: "Sensor DSLR / Fotografía clásica",
-    icon: "Camera",
   },
   "2:3": {
     label: "Póster",
     ratioText: "2:3",
     description: "Retrato Vertical Estándar",
-    icon: "RectangleVertical",
   },
   "21:9": {
     label: "Cinemático",
     ratioText: "21:9",
     description: "Cabeceras Ultra-Wide & Banners",
-    icon: "Film",
   },
 };
+
+/**
+ * Computes the largest stage dimensions matching `aspectWidth / aspectHeight`
+ * that fit inside the available viewport with a uniform inset padding.
+ */
+export function computeFittedStageSize(
+  viewportWidth: number,
+  viewportHeight: number,
+  aspectWidth: number,
+  aspectHeight: number,
+  paddingPx: number = 16
+): { width: number; height: number } {
+  const availW = Math.max(0, viewportWidth - paddingPx * 2);
+  const availH = Math.max(0, viewportHeight - paddingPx * 2);
+  if (availW <= 0 || availH <= 0 || aspectWidth <= 0 || aspectHeight <= 0) {
+    return { width: 0, height: 0 };
+  }
+
+  const scale = Math.min(availW / aspectWidth, availH / aspectHeight);
+  return {
+    width: Math.max(1, Math.round(aspectWidth * scale)),
+    height: Math.max(1, Math.round(aspectHeight * scale)),
+  };
+}
+
+export const MAX_CROP_ZOOM = 5;
+const AUTO_ZOOM_MIN_TRIGGER = 1.25;
+const AUTO_ZOOM_TARGET_FILL = 0.72;
+
+/**
+ * Computes the target camera `{ zoom, tx, ty }` to center and enlarge a small
+ * crop box inside the viewport after pointer release. Returns identity (`1×`)
+ * whenever the crop box already fills enough of the viewport.
+ */
+export function computeAutoZoomCamera(
+  rect: NormalizedRect,
+  stageWidth: number,
+  stageHeight: number,
+  viewportWidth: number,
+  viewportHeight: number
+): { zoom: number; tx: number; ty: number } {
+  if (
+    stageWidth <= 0 ||
+    stageHeight <= 0 ||
+    viewportWidth <= 0 ||
+    viewportHeight <= 0
+  ) {
+    return { zoom: 1, tx: 0, ty: 0 };
+  }
+
+  const cropW = Math.max(1, rect.width * stageWidth);
+  const cropH = Math.max(1, rect.height * stageHeight);
+  const availW = Math.max(1, viewportWidth - 28);
+  const availH = Math.max(1, viewportHeight - 28);
+
+  const idealZoom = Math.min(
+    (availW * AUTO_ZOOM_TARGET_FILL) / cropW,
+    (availH * AUTO_ZOOM_TARGET_FILL) / cropH
+  );
+
+  if (idealZoom < AUTO_ZOOM_MIN_TRIGGER) {
+    return { zoom: 1, tx: 0, ty: 0 };
+  }
+
+  const zoom = clamp(Number(idealZoom.toFixed(3)), 1, MAX_CROP_ZOOM);
+  const cx = (rect.x + rect.width / 2 - 0.5) * stageWidth;
+  const cy = (rect.y + rect.height / 2 - 0.5) * stageHeight;
+
+  return {
+    zoom,
+    tx: Math.round(-cx * zoom),
+    ty: Math.round(-cy * zoom),
+  };
+}
 
 export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));

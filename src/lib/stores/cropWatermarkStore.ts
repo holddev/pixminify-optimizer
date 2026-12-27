@@ -1,4 +1,4 @@
-import { signal, computed } from "@preact/signals";
+import { signal } from "@preact/signals";
 
 export type CropTab = "crop" | "watermark";
 
@@ -20,6 +20,12 @@ export interface NormalizedRect {
   height: number; // 0 to 1
 }
 
+export interface CropCamera {
+  zoom: number;
+  tx: number;
+  ty: number;
+}
+
 export type WatermarkMode = "text" | "logo";
 
 export type AnchorPosition =
@@ -36,7 +42,7 @@ export type AnchorPosition =
 export interface WatermarkTextConfig {
   text: string;
   fontFamily: string;
-  fontSize: number; // in px at native resolution base (scaled proportionally)
+  fontSize: number; // Relative to 1000px reference width (scales identically in preview & export)
   color: string;
   opacity: number; // 0 to 100
   hasShadow: boolean;
@@ -48,28 +54,17 @@ export interface WatermarkLogoConfig {
   file: File | null;
   dataUrl: string | null;
   name: string;
-  scale: number; // 5 to 100 (% of image width)
+  scale: number; // 5 to 80 (% of crop width)
   opacity: number; // 0 to 100
   rotation: number; // -180 to 180 degrees
 }
 
 export interface WatermarkLayoutConfig {
   position: AnchorPosition;
-  paddingX: number; // px at native image scale
-  paddingY: number; // px at native image scale
-  isTiled: boolean; // Repeat pattern across image
-  tileSpacing: number; // px spacing in tile mode
-}
-
-export interface CropState {
-  rect: NormalizedRect;
-  aspectRatioPreset: AspectRatioPreset;
-  rotation: number; // 0, 90, 180, 270 degrees
-  fineRotation: number; // -45 to 45 degrees
-  flipHorizontal: boolean;
-  flipVertical: boolean;
-  showRuleOfThirds: boolean;
-  showDimMask: boolean;
+  paddingX: number; // Relative to 1000px reference width
+  paddingY: number; // Relative to 1000px reference width
+  isTiled: boolean;
+  tileSpacing: number; // Relative to 1000px reference width
 }
 
 // ── Default State Values ──────────────────────────────────────────
@@ -81,10 +76,16 @@ export const DEFAULT_CROP_RECT: NormalizedRect = {
   height: 1,
 };
 
+export const DEFAULT_CROP_CAMERA: CropCamera = {
+  zoom: 1,
+  tx: 0,
+  ty: 0,
+};
+
 export const DEFAULT_TEXT_CONFIG: WatermarkTextConfig = {
   text: "",
-  fontFamily: "Inter, sans-serif",
-  fontSize: 32,
+  fontFamily: "'DM Sans Variable', 'DM Sans', system-ui, sans-serif",
+  fontSize: 36,
   color: "#ffffff",
   opacity: 85,
   hasShadow: true,
@@ -103,24 +104,23 @@ export const DEFAULT_LOGO_CONFIG: WatermarkLogoConfig = {
 
 export const DEFAULT_LAYOUT_CONFIG: WatermarkLayoutConfig = {
   position: "bottom-right",
-  paddingX: 24,
-  paddingY: 24,
+  paddingX: 28,
+  paddingY: 28,
   isTiled: false,
-  tileSpacing: 100,
+  tileSpacing: 110,
 };
 
-// ── Signals ─────────────────────
+// ── Signals ───────────────────────────────────────────────────────
 
 export const activeCropTab = signal<CropTab>("crop");
 
 export const cropRect = signal<NormalizedRect>({ ...DEFAULT_CROP_RECT });
+export const cropCamera = signal<CropCamera>({ ...DEFAULT_CROP_CAMERA });
 export const selectedAspectRatio = signal<AspectRatioPreset>("free");
 export const rotationAngle = signal<number>(0);
 export const fineRotationAngle = signal<number>(0);
 export const flipH = signal<boolean>(false);
 export const flipV = signal<boolean>(false);
-export const showRuleOfThirds = signal<boolean>(true);
-export const showDimMask = signal<boolean>(true);
 
 // Watermark Signals
 export const watermarkMode = signal<WatermarkMode>("text");
@@ -128,11 +128,10 @@ export const watermarkText = signal<WatermarkTextConfig>({ ...DEFAULT_TEXT_CONFI
 export const watermarkLogo = signal<WatermarkLogoConfig>({ ...DEFAULT_LOGO_CONFIG });
 export const watermarkLayout = signal<WatermarkLayoutConfig>({ ...DEFAULT_LAYOUT_CONFIG });
 
-// Processing & Output
+// Processing
 export const isProcessingCrop = signal<boolean>(false);
-export const processedResultUrl = signal<string | null>(null);
 
-// ── Store Actions ────────────────
+// ── Store Actions ─────────────────────────────────────────────────
 
 export function setActiveCropTab(tab: CropTab) {
   activeCropTab.value = tab;
@@ -144,6 +143,14 @@ export function setAspectRatio(preset: AspectRatioPreset) {
 
 export function setCropRect(rect: NormalizedRect) {
   cropRect.value = { ...rect };
+}
+
+export function setCropCamera(camera: CropCamera) {
+  cropCamera.value = { ...camera };
+}
+
+export function resetCropCamera() {
+  cropCamera.value = { ...DEFAULT_CROP_CAMERA };
 }
 
 export function rotate90Clockwise() {
@@ -164,14 +171,6 @@ export function toggleFlipV() {
 
 export function setFineRotation(angle: number) {
   fineRotationAngle.value = angle;
-}
-
-export function setShowRuleOfThirds(show: boolean) {
-  showRuleOfThirds.value = show;
-}
-
-export function setShowDimMask(show: boolean) {
-  showDimMask.value = show;
 }
 
 export function setWatermarkMode(mode: WatermarkMode) {
@@ -200,6 +199,7 @@ export function updateWatermarkLayout(partial: Partial<WatermarkLayoutConfig>) {
 }
 
 export function setWatermarkLogoFile(file: File) {
+  const prevUrl = watermarkLogo.value.dataUrl;
   const url = URL.createObjectURL(file);
   watermarkLogo.value = {
     ...watermarkLogo.value,
@@ -207,6 +207,9 @@ export function setWatermarkLogoFile(file: File) {
     dataUrl: url,
     name: file.name,
   };
+  if (prevUrl) {
+    URL.revokeObjectURL(prevUrl);
+  }
 }
 
 export function clearWatermarkLogo() {
@@ -220,6 +223,7 @@ export function clearWatermarkLogo() {
 
 export function resetCropAndTransforms() {
   cropRect.value = { ...DEFAULT_CROP_RECT };
+  cropCamera.value = { ...DEFAULT_CROP_CAMERA };
   selectedAspectRatio.value = "free";
   rotationAngle.value = 0;
   fineRotationAngle.value = 0;
