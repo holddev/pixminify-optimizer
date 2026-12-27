@@ -16,12 +16,10 @@ interface UseGlobalDropzoneOptions {
 }
 
 /**
- * Enables dropping image files anywhere on the page.
+ * Enables dropping or pasting (`Ctrl + V`) image files anywhere on the page.
  *
  * - Shows the global drag state for the visual overlay.
- * - Drops that happen on a dedicated local dropzone (e.g. `DropzoneArea`)
- *   are left to that zone, which stops propagation and handles the files.
- * - Drops anywhere else are processed by `onFilesSelected`.
+ * - Drops or pastes anywhere in the Studio are processed by `onFilesSelected`.
  */
 export function useGlobalDropzone({ onFilesSelected }: UseGlobalDropzoneOptions) {
   useEffect(() => {
@@ -70,11 +68,30 @@ export function useGlobalDropzone({ onFilesSelected }: UseGlobalDropzoneOptions)
       onFilesSelected(files);
     };
 
+    // Global Ctrl+V paste support across the entire Studio.
+    const handlePaste = (event: ClipboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      const files = event.clipboardData?.files;
+      if (!files?.length) return;
+      event.preventDefault();
+      onFilesSelected(files);
+    };
+
     window.addEventListener("dragenter", handleDragEnter, true);
     window.addEventListener("dragover", handleDragOver, true);
     window.addEventListener("dragleave", handleDragLeave, true);
     window.addEventListener("drop", handleDropReset, true);
     window.addEventListener("drop", handleDrop);
+    window.addEventListener("paste", handlePaste);
     window.addEventListener("dragend", resetDrag);
     window.addEventListener("blur", resetDrag);
 
@@ -84,6 +101,7 @@ export function useGlobalDropzone({ onFilesSelected }: UseGlobalDropzoneOptions)
       window.removeEventListener("dragleave", handleDragLeave, true);
       window.removeEventListener("drop", handleDropReset, true);
       window.removeEventListener("drop", handleDrop);
+      window.removeEventListener("paste", handlePaste);
       window.removeEventListener("dragend", resetDrag);
       window.removeEventListener("blur", resetDrag);
       resetDrag();

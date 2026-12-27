@@ -66,7 +66,7 @@ export function StudioSidebar() {
         {/* Mobile Tool Navigation (shares exact same curved cut-out design) */}
         <nav class="flex-1 overflow-y-auto overflow-x-hidden pt-4 pb-6 space-y-2.5 custom-scrollbar pl-3 pr-0">
           {TOOLS.map((tool) => {
-            const isLocked = !hasAnyImages && tool.id !== "compressor" && tool.id !== "crop";
+            const isLocked = !hasAnyImages && tool.id !== "compressor";
             return (
               <ToolButton
                 key={tool.id}
@@ -134,7 +134,7 @@ export function StudioSidebar() {
           )}
         >
           {TOOLS.map((tool) => {
-            const isLocked = !hasAnyImages && tool.id !== "compressor" && tool.id !== "crop";
+            const isLocked = !hasAnyImages && tool.id !== "compressor";
             return (
               <ToolButton
                 key={tool.id}
@@ -187,7 +187,7 @@ function ToolButton({
         "group relative flex items-center w-full select-none text-left",
         "p-1.5 rounded-l-full transition-colors duration-100 ease-out",
         locked
-          ? "opacity-35          cursor-not-allowed hover:bg-transparent"
+          ? "opacity-35 cursor-not-allowed hover:bg-transparent"
           : "cursor-pointer",
         active
           ? "bg-obsidian text-editorial z-10"
