@@ -9,14 +9,30 @@ import { Toggle } from "../../../ui/Toggle";
 import { cn } from "../../../../lib/utils";
 
 const FONT_OPTIONS = [
-  { value: "Inter, sans-serif", label: "Inter (Moderna y Neutra)" },
-  { value: "Outfit, sans-serif", label: "Outfit (Geométrica Premium)" },
-  { value: "Montserrat, sans-serif", label: "Montserrat (Impactante)" },
-  { value: "'Space Grotesk', sans-serif", label: "Space Grotesk (Tech)" },
-  { value: "'JetBrains Mono', monospace", label: "JetBrains Mono (Código)" },
-  { value: "Cinzel, serif", label: "Cinzel (Editorial de Lujo)" },
-  { value: "Impact, sans-serif", label: "Impact (Audaz / Titulares)" },
-  { value: "Caveat, cursive", label: "Caveat (Firma Manuscrita)" },
+  {
+    value: "'DM Sans Variable', 'DM Sans', system-ui, sans-serif",
+    label: "DM Sans (Moderna y Neutra)",
+  },
+  {
+    value: "'Montserrat Variable', 'Montserrat', system-ui, sans-serif",
+    label: "Montserrat (Geométrica Impactante)",
+  },
+  {
+    value: "ui-monospace, 'Cascadia Code', Menlo, monospace",
+    label: "Monoespaciada (Técnica)",
+  },
+  {
+    value: "Georgia, 'Times New Roman', serif",
+    label: "Georgia (Editorial Clásica)",
+  },
+  {
+    value: "Impact, 'Arial Black', sans-serif",
+    label: "Impact (Audaz / Titulares)",
+  },
+  {
+    value: "'Brush Script MT', 'Segoe Script', cursive",
+    label: "Script (Firma Manuscrita)",
+  },
 ];
 
 const COLOR_SWATCHES = [

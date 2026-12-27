@@ -75,7 +75,7 @@ export function WatermarkControls() {
           onClick={() => setWatermarkMode("logo")}
         >
           <ImageIcon class="size-5" />
-          <span>Logo / Imagen</span>
+          <span>Logo/Imagen</span>
         </Button>
       </div>
 
@@ -109,27 +109,30 @@ export function WatermarkControls() {
             const isSelected = layout.position === anchor.id;
 
             return (
-              <>
-                <Button
-                  key={anchor.id}
-                  type="button"
-                  onClick={() => updateWatermarkLayout({ position: anchor.id })}
-                  disabled={layout.isTiled}
-                  variant="solid"
-                  color={isSelected ? "primary" : "neutral"}
-                  title={anchor.label}
-                >
-                  <Icon class="size-4 shrink-0" />
-                </Button>
-
-              </>
+              <Button
+                key={anchor.id}
+                type="button"
+                onClick={() => updateWatermarkLayout({ position: anchor.id })}
+                disabled={layout.isTiled}
+                variant="solid"
+                color={isSelected ? "primary" : "neutral"}
+                title={anchor.label}
+              >
+                <Icon class="size-4 shrink-0" />
+              </Button>
             );
           })}
         </div>
       </div>
 
       {/* ── 5. MÁRGENES / OFFSET ── */}
-      <div class="space-y-2">
+      <div
+        class={
+          layout.isTiled
+            ? "space-y-2 opacity-40 pointer-events-none select-none transition-opacity"
+            : "space-y-2 transition-opacity"
+        }
+      >
         <Slider
           label="Margen Horizontal (X)"
           value={layout.paddingX}

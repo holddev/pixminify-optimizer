@@ -18,6 +18,7 @@ export function WatermarkLogoSection() {
     if (input.files && input.files[0]) {
       setWatermarkLogoFile(input.files[0]);
     }
+    input.value = "";
   };
 
   return (
@@ -76,7 +77,7 @@ export function WatermarkLogoSection() {
           onClick={() => fileInputRef.current?.click()}
           class="w-full p-4 rounded-xl border border-dashed border-white/15 bg-card/30 hover:bg-card/50 hover:border-primary/50 transition-all flex flex-col items-center justify-center gap-2 cursor-pointer group text-center"
         >
-          <ImageUpIcon class="size-4 animate-bounce text-primary" />
+          <ImageUpIcon class="size-4 text-primary transition-transform group-hover:-translate-y-0.5" />
           <div class="space-y-0.5">
             <span class="text-xs font-mono font-bold text-editorial/90 group-hover:text-primary transition-colors block">
               Subir Logo / Firma
