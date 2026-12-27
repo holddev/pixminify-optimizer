@@ -13,6 +13,10 @@
   },
   "dependencies": {
     "@astrojs/preact": "^6.0.2",
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource-variable/montserrat": "5.3.1",
+    "@huggingface/transformers": "4.3.2",
+    "@imgly/background-removal": "^1.7.0",
     "@jsquash/avif": "^2.1.1",
     "@jsquash/jpeg": "^1.6.0",
     "@jsquash/oxipng": "^2.3.0",
@@ -28,6 +32,8 @@
     "client-zip": "^2.5.0",
     "clsx": "^2.1.1",
     "lucide-preact": "^1.31.0",
+    "magic-wand-tool": "^1.1.7",
+    "onnxruntime-web": "1.21.0",
     "preact": "^10.29.8",
     "tailwind-merge": "^3.6.0",
     "tailwindcss": "^4.3.3"
