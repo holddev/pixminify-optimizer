@@ -1,3 +1,4 @@
+import { useLocation } from "wouter-preact";
 import {
   ZapIcon,
   PanelRightCloseIcon,
@@ -5,12 +6,11 @@ import {
 } from "lucide-preact";
 import { cn } from "../../../lib/utils";
 import {
-  activeTool,
+  getToolByPath,
   isCollapsed,
   isMobileSidebarOpen,
   toggleSidebar,
   closeMobileSidebar,
-  setActiveTool,
   TOOLS,
 } from "../../../lib/stores/index";
 import { hasImages } from "../../../lib/stores/uploadedImagesStore";
@@ -18,9 +18,10 @@ import { toast } from "../../../lib/toastStore";
 import { DragDimOverlay } from "../DragDimOverlay";
 
 export function StudioSidebar() {
+  const [location, setLocation] = useLocation();
   const collapsed = isCollapsed.value;
   const isMobileOpen = isMobileSidebarOpen.value;
-  const active = activeTool.value;
+  const active = getToolByPath(location);
 
   const hasAnyImages = hasImages.value;
 
@@ -74,6 +75,7 @@ export function StudioSidebar() {
                 active={active === tool.id}
                 collapsed={false}
                 locked={isLocked}
+                onNavigate={setLocation}
               />
             );
           })}
@@ -142,6 +144,7 @@ export function StudioSidebar() {
                 active={active === tool.id}
                 collapsed={collapsed}
                 locked={isLocked}
+                onNavigate={setLocation}
               />
             );
           })}
@@ -161,6 +164,7 @@ interface ToolButtonProps {
   active: boolean;
   collapsed?: boolean;
   locked?: boolean;
+  onNavigate: (path: string) => void;
 }
 
 function ToolButton({
@@ -168,6 +172,7 @@ function ToolButton({
   active,
   collapsed = false,
   locked = false,
+  onNavigate,
 }: ToolButtonProps) {
   const Icon = tool.icon;
 
@@ -176,7 +181,8 @@ function ToolButton({
       toast.warning("Debes subir al menos una imagen.");
       return;
     }
-    setActiveTool(tool.id);
+    onNavigate(tool.path);
+    closeMobileSidebar();
   };
 
   return (
