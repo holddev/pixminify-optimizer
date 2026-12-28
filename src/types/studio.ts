@@ -10,6 +10,7 @@ export type ToolId =
 
 export interface ToolDef {
   id: ToolId;
+  path: string;
   label: string;
   shortLabel: string;
   icon: LucideIcon;

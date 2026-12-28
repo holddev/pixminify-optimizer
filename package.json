@@ -36,7 +36,8 @@
     "onnxruntime-web": "1.21.0",
     "preact": "^10.29.8",
     "tailwind-merge": "^3.6.0",
-    "tailwindcss": "^4.3.3"
+    "tailwindcss": "^4.3.3",
+    "wouter-preact": "^3.13.0"
   },
   "devDependencies": {
     "@squoosh-kit/vite-plugin": "^0.2.7",
