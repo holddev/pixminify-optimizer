@@ -63,24 +63,20 @@ export function BgRemovalInspector() {
             const active = method === tab.id;
 
             return (
-              <>
-
-                <Button
-                  variant={active ? "solid" : "soft"}
-                  color="editorial"
-                  type="button"
-                  class="flex flex-col items-center jusitfy-center gap-1 
-                  uppercase tracking-widest font-mono text-[9px] leading-none"
-                  title={tab.title}
-                  aria-label={tab.title}
-                  aria-pressed={active}
-                  onClick={() => setRemovalMethod(tab.id)}
-                >
-                  <TabIcon class="size-4" />
-                  {tab.label}
-                </Button>
-
-              </>
+              <Button
+                key={tab.id}
+                variant={active ? "solid" : "soft"}
+                color="editorial"
+                type="button"
+                class="flex flex-col items-center justify-center gap-1 uppercase tracking-widest font-mono text-[9px] leading-none"
+                title={tab.title}
+                aria-label={tab.title}
+                aria-pressed={active}
+                onClick={() => setRemovalMethod(tab.id)}
+              >
+                <TabIcon class="size-4" />
+                {tab.label}
+              </Button>
             );
           })}
         </div>

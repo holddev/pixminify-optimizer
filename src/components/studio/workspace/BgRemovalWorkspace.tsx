@@ -28,6 +28,7 @@ import {
   samEmbeddingStatus,
   samEncodingPercent,
   isHairRefining,
+  engineImageId,
 } from "../../../lib/stores/bgRemovalStore";
 import type { CompareActiveTool } from "../../../hooks/useCompareCanvasTools";
 import { Loader2Icon } from "lucide-preact";
@@ -120,7 +121,14 @@ export function BgRemovalWorkspace() {
   });
 
   const currentResult = selected ? results.value[selected.id] : null;
-  const hasEdits = Boolean(currentResult || samples.length > 0 || bgRemovalEngine.hasEdits);
+  const isEngineReadyForSelected = Boolean(
+    selected && engineImageId.value === selected.id && bgRemovalEngine.isReady
+  );
+  const hasEdits = Boolean(
+    currentResult ||
+      samples.length > 0 ||
+      (isEngineReadyForSelected && bgRemovalEngine.hasEdits)
+  );
 
   return (
     <div class="flex flex-col gap-2 h-full overflow-y-auto overflow-x-hidden pr-1 custom-scrollbar min-w-0 overscroll-contain touch-pan-y select-none">
@@ -131,7 +139,7 @@ export function BgRemovalWorkspace() {
             <CompareCanvas
               originalSrc={selected.previewUrl}
               resultSrc={currentResult ? currentResult.url : selected.previewUrl}
-              resultCanvasRef={resultCanvasRef}
+              resultCanvasRef={isEngineReadyForSelected ? resultCanvasRef : undefined}
               hasEdits={hasEdits}
               originalLabel="Original"
               resultLabel={hasEdits ? "Sin Fondo" : "Vista Previa"}

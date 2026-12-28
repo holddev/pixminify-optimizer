@@ -126,7 +126,13 @@ export class BgRemovalEngine {
     if (this.width > 0 && this.height > 0) {
       canvas.width = this.width;
       canvas.height = this.height;
-      this.needsDraw = true;
+      // Paint immediately on mount so switching <img> -> <canvas> has zero blank frame
+      if (this.ctx && this.previewImageData) {
+        this.ctx.putImageData(this.previewImageData, 0, 0);
+        this.needsDraw = false;
+      } else {
+        this.needsDraw = true;
+      }
     }
 
     this.startLoop();

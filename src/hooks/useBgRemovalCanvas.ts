@@ -2,6 +2,7 @@ import { useEffect, useCallback, useRef } from "preact/hooks";
 import type { UploadedImage } from "../types";
 import { bgRemovalEngine } from "../services/bgRemovalEngine";
 import {
+  engineImageId,
   initImageInEngine,
   addColorSample,
   applyBrushStroke,
@@ -19,8 +20,8 @@ interface UseBgRemovalCanvasOptions {
 
 /**
  * Manages the background removal canvas lifecycle and interaction events:
- * - Engine buffer binding to the canvas element
- * - Image initialization inside the engine
+ * - Engine buffer binding via callback ref (handles dynamic <img> <-> <canvas> swaps)
+ * - Image initialization inside the engine (skipped if same image is already loaded)
  * - Color sampling (Magic Wand flood-fill)
  * - Brush strokes (Erase / Restore) with history snapshots
  */
@@ -28,28 +29,40 @@ export function useBgRemovalCanvas({
   selected,
   brushSize,
 }: UseBgRemovalCanvasOptions) {
-  const resultCanvasRef = useRef<HTMLCanvasElement>(null);
+  const canvasElRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Initialize engine when active image changes (with cancellation guard for rapid switching)
+  // Callback ref guarantees the engine attaches whenever CompareLayers mounts a
+  // fresh <canvas> (e.g. switching Color/Auto -> Objeto or toggling a manual tool).
+  const resultCanvasRef = useCallback((el: HTMLCanvasElement | null) => {
+    canvasElRef.current = el;
+    if (el) {
+      bgRemovalEngine.attachCanvas(el);
+    } else {
+      bgRemovalEngine.detachCanvas();
+    }
+  }, []);
+
+  // Initialize engine only when active image differs from what is already loaded
   useEffect(() => {
     if (!selected?.file) return;
+
+    if (engineImageId.peek() === selected.id && bgRemovalEngine.isReady) {
+      if (canvasElRef.current) {
+        bgRemovalEngine.attachCanvas(canvasElRef.current);
+      }
+      return;
+    }
+
     let cancelled = false;
     initImageInEngine(selected.file, selected.id).then(() => {
-      if (!cancelled && resultCanvasRef.current) {
-        bgRemovalEngine.attachCanvas(resultCanvasRef.current);
+      if (!cancelled && canvasElRef.current) {
+        bgRemovalEngine.attachCanvas(canvasElRef.current);
       }
     });
     return () => {
       cancelled = true;
     };
   }, [selected?.id, selected?.file]);
-
-  // Attach canvas only when active image mounts/changes (instead of every render)
-  useEffect(() => {
-    if (resultCanvasRef.current && bgRemovalEngine.isReady) {
-      bgRemovalEngine.attachCanvas(resultCanvasRef.current);
-    }
-  }, [selected?.id]);
 
   // Color picker click on CompareCanvas (Gotero)
   const handleColorPicked = useCallback(
