@@ -1,44 +1,118 @@
+import type { ComponentType } from "preact";
+import { FolderDownIcon } from "lucide-preact";
 import { cn } from "../../../lib/utils";
-import type { UploadedImage } from "../../../lib/stores/uploadedImagesStore";
-import { removeImage } from "../../../lib/stores/uploadedImagesStore";
+import { hasImages } from "../../../lib/stores/uploadedImagesStore";
 import {
+  activeTool,
   selectedImageId,
-  selectImage,
   isInspectorOpen,
   toggleInspector,
+  compressorSettings,
+  currentCompressionResult,
+  isCompressing,
+  results as bgResults,
+  isProcessing as isBgProcessing,
+  engineImageId,
+  isProcessingCrop,
+  isGeneratingFavicons,
 } from "../../../lib/stores/index";
+import { bgRemovalEngine } from "../../../services/bgRemovalEngine";
+import {
+  downloadCurrentImage,
+  downloadCurrentCutout,
+  downloadCurrentCropWatermark,
+  downloadCurrentFaviconsZip,
+} from "../../../utils/download";
 import { useDropzone } from "../../../hooks/useDropzone";
 import { isDraggingFiles } from "../../../hooks/useGlobalDropzone";
-import { StripThumbnailItem } from "./strip/StripThumbnailItem";
+import { StripThumbnailList } from "./strip/StripThumbnailList";
 import { StripUploadTile } from "./strip/StripUploadTile";
 import { StripActionDock } from "./strip/StripActionDock";
-import { StripEmptyQueue } from "./strip/StripEmptyQueue";
-
-import type { ComponentType } from "preact";
 
 interface BatchStripProps {
-  images: UploadedImage[];
   onFilesSelected: (files: FileList | File[]) => void;
   class?: string;
-  onDownload?: () => void;
-  isCompressing?: boolean;
-  canDownload?: boolean;
+}
+
+interface ToolDockAction {
+  onDownload: () => void;
+  isProcessing: boolean;
+  canDownload: boolean;
   downloadTitle?: string;
   downloadIcon?: ComponentType<{ class?: string }>;
 }
 
+/**
+ * Isolated dock subscription so processing/tool/inspector state updates
+ * never trigger a re-render of the thumbnail strip.
+ */
+function StripToolDock() {
+  const tool = activeTool.value;
+  const inspectorOpen = isInspectorOpen.value;
+  const hasAny = hasImages.value;
+  const activeId = selectedImageId.value;
+
+  const resolveAction = (): ToolDockAction | null => {
+    switch (tool) {
+      case "compressor":
+        return {
+          onDownload: downloadCurrentImage,
+          isProcessing: isCompressing.value,
+          canDownload: Boolean(
+            hasAny &&
+              (compressorSettings.value.format === "original" ||
+                currentCompressionResult.value)
+          ),
+        };
+      case "remove-bg":
+        return {
+          onDownload: downloadCurrentCutout,
+          isProcessing: isBgProcessing.value,
+          canDownload: Boolean(
+            hasAny &&
+              activeId &&
+              (bgResults.value[activeId] ||
+                (engineImageId.value === activeId && bgRemovalEngine.hasEdits))
+          ),
+        };
+      case "crop":
+        return {
+          onDownload: downloadCurrentCropWatermark,
+          isProcessing: isProcessingCrop.value,
+          canDownload: Boolean(hasAny && activeId),
+        };
+      case "favicons":
+        return {
+          onDownload: downloadCurrentFaviconsZip,
+          isProcessing: isGeneratingFavicons.value,
+          canDownload: Boolean(hasAny && activeId),
+          downloadTitle: "Descargar ZIP",
+          downloadIcon: FolderDownIcon,
+        };
+      case "batch":
+        return null;
+    }
+  };
+
+  const action = resolveAction();
+
+  return (
+    <StripActionDock
+      onDownload={action?.onDownload}
+      canDownload={action?.canDownload ?? false}
+      isProcessing={action?.isProcessing ?? false}
+      inspectorOpen={inspectorOpen}
+      onToggleInspector={toggleInspector}
+      downloadTitle={action?.downloadTitle}
+      downloadIcon={action?.downloadIcon}
+    />
+  );
+}
+
 export function BatchStrip({
-  images,
   onFilesSelected,
   class: className,
-  onDownload,
-  isCompressing = false,
-  canDownload = true,
-  downloadTitle,
-  downloadIcon,
 }: BatchStripProps) {
-  const activeId = selectedImageId.value;
-  const inspectorOpen = isInspectorOpen.value;
   const dragging = isDraggingFiles.value;
 
   const {
@@ -58,43 +132,16 @@ export function BatchStrip({
         className
       )}
     >
-      {/* Scrollable Thumbnails + Upload Tile */}
-      <div
-        onWheel={(e) => {
-          if (e.deltaY !== 0) {
-            e.currentTarget.scrollLeft += e.deltaY;
-          }
-        }}
-        class="flex-1 min-w-0 max-w-full flex items-center gap-1.5 sm:gap-2 overflow-x-auto custom-scrollbar no-scrollbar-mobile pt-1 select-none scroll-smooth touch-pan-x"
-      >
-        <StripUploadTile onClick={openPicker} isDragging={dragging} />
-
-        {images.map((img) => (
-          <StripThumbnailItem
-            key={img.id}
-            image={img}
-            isActive={img.id === activeId}
-            onSelect={() => selectImage(img.id)}
-            onRemove={() => {
-              removeImage(img.id);
-              if (img.id === activeId) selectImage(null);
-            }}
-          />
-        ))}
-
-        {images.length === 0 && <StripEmptyQueue />}
+      {/* Upload Tile pinned on the left + Horizontally Virtualized Thumbnails */}
+      <div class="flex-1 min-w-0 max-w-full flex items-center gap-1.5 sm:gap-2 select-none">
+        <div class="pt-1.5 pb-0.5 shrink-0">
+          <StripUploadTile onClick={openPicker} isDragging={dragging} />
+        </div>
+        <StripThumbnailList />
       </div>
 
       {/* Action Controls Dock */}
-      <StripActionDock
-        onDownload={onDownload}
-        canDownload={canDownload}
-        isCompressing={isCompressing}
-        inspectorOpen={inspectorOpen}
-        onToggleInspector={toggleInspector}
-        downloadTitle={downloadTitle}
-        downloadIcon={downloadIcon}
-      />
+      <StripToolDock />
 
       <input
         ref={fileInputRef}
