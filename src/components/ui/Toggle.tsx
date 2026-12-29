@@ -5,26 +5,7 @@ interface Props {
   checked: boolean;
   onChange: (checked: boolean) => void;
   class?: string;
-  color?: "emerald" | "lime" | "cyan";
 }
-
-const COLOR_STYLES = {
-  emerald: {
-    activeTrack: "bg-emerald-500/25 border-emerald-500/50 shadow-[0_0_10px_rgba(16,185,129,0.25)]",
-    activeThumb: "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]",
-    activeText: "text-slate-200",
-  },
-  lime: {
-    activeTrack: "bg-lime-500/25 border-lime-500/50 shadow-[0_0_10px_rgba(132,204,22,0.25)]",
-    activeThumb: "bg-lime-400 shadow-[0_0_8px_rgba(163,230,53,0.8)]",
-    activeText: "text-slate-200",
-  },
-  cyan: {
-    activeTrack: "bg-cyan-500/25 border-cyan-500/50 shadow-[0_0_10px_rgba(6,182,212,0.25)]",
-    activeThumb: "bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)]",
-    activeText: "text-slate-200",
-  },
-};
 
 export function Toggle({
   label,
@@ -39,16 +20,14 @@ export function Toggle({
         className
       )}
     >
-      <div class="flex flex-col">
-        <span
-          class={cn(
-            "text-xs font-mono font-medium transition-colors",
-            checked ? "text-editorial/95 font-semibold" : "text-editorial/75 group-hover:text-editorial"
-          )}
-        >
-          {label}
-        </span>
-      </div>
+      <span
+        class={cn(
+          "text-xs font-mono font-medium transition-colors",
+          checked ? "text-editorial/95 font-semibold" : "text-editorial/75 group-hover:text-editorial"
+        )}
+      >
+        {label}
+      </span>
 
       <div class="relative flex-shrink-0">
         <input
@@ -60,7 +39,7 @@ export function Toggle({
         {/* Track: bg-card/60 -> active bg-primary */}
         <div
           class={cn(
-            "w-9 h-5 rounded-full transition-all duration-200 border",
+            "w-9 h-5 rounded-full transition-all duration-200 border peer-focus-visible:ring-2 peer-focus-visible:ring-primary/50 peer-focus-visible:ring-offset-1 peer-focus-visible:ring-offset-obsidian",
             checked
               ? "bg-primary border-primary shadow-[0_0_12px_rgba(61,187,154,0.4)]"
               : "bg-card/60 border-white/15 group-hover:border-white/25"
