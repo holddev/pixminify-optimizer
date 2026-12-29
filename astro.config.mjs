@@ -59,6 +59,7 @@ function transformersOnnxResolver() {
 
 // https://astro.build/config
 export default defineConfig({
+  site: 'https://pixminify.pages.dev',
   vite: {
     plugins: [
       transformersOnnxResolver(),
