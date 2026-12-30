@@ -1,0 +1,521 @@
+@import "tailwindcss";
+
+/* ═══════════════════════════════════════════════════════════════
+   PIXMINIFY — Design System
+   Teal, Emerald & Obsidian Dark Theme (Alpine Lake Inspired)
+   ═══════════════════════════════════════════════════════════════ */
+
+@theme {
+  /* ── Core Brand / Primary Palette (Tailwind: bg-primary, text-primary, etc.) ── */
+  --color-primary: #3DBB9A;
+  --color-primary-hover: #34A888;
+  --color-primary-light: #4ECBAA;
+  --color-primary-dark: #278A70;
+  --color-primary-glow: rgba(61, 187, 136, 0.4);
+  --color-primary-subtle: rgba(61, 187, 136, 0.1);
+  --color-on-primary: #0B1614;
+
+  /* ── Calmed Semantic Palette (Destructive, Warning, Info, Loading) ── */
+  --color-destructive: #C75C5C;
+  --color-destructive-hover: #D36C6C;
+  --color-destructive-glow: rgba(199, 92, 92, 0.35);
+  --color-on-destructive: #1A0E0E;
+
+  --color-warning: #C9A961;
+  --color-warning-hover: #D5B571;
+  --color-warning-glow: rgba(201, 169, 97, 0.35);
+  --color-on-warning: #1A1608;
+
+  --color-info: #5B92B8;
+  --color-info-hover: #6BA2C8;
+  --color-info-glow: rgba(91, 146, 184, 0.35);
+  --color-on-info: #0A1319;
+
+  --color-loading: #06B6D4;
+  --color-loading-hover: #22D3EE;
+  --color-loading-glow: rgba(6, 182, 212, 0.35);
+  --color-on-loading: #08151A;
+
+  --color-on-editorial: #0B1614;
+
+  /* ── Accent & Atmospheric Highlights ── */
+  --color-emerald-main: #10B981;
+  --color-teal-cyan: #14B8A6;
+  --color-mint-neon: #2DD4BF;
+  --color-cyan-glow: #06B6D4;
+  --color-neon-lime: #84CC16;
+  --color-deep-emerald: #012c20;
+
+  /* ── Dark Comfortable Obsidian Background & Surfaces ── */
+  --color-obsidian: #070d0a;
+  --color-obsidian-light: #0b1410;
+  --color-obsidian-lighter: #101c17;
+  --color-card: #282828;
+
+  /* ── Border Tokens (border-glass, border-subtle, etc.) ── */
+  --color-border-subtle: rgba(255, 255, 255, 0.07);
+  --color-border-medium: rgba(255, 255, 255, 0.14);
+  --color-border-glass: rgba(61, 187, 136, 0.18);
+  --color-border-glass-hover: rgba(61, 187, 136, 0.38);
+  --color-border-primary: rgba(61, 187, 136, 0.5);
+
+  /* ── Editorial Typography Scale ── */
+  --color-editorial: #BECCC3;
+
+  /* ── Legacy Text Tokens for /home components ── */
+  --color-text-primary: #f0f4f1;
+  --color-text-secondary: #9ba49c;
+  --color-text-muted: #646d65;
+  --color-text-emerald: #d1f7e3;
+
+  /* ── Fonts (self-hosted via @fontsource-variable) ── */
+  --font-display: "Montserrat Variable", sans-serif;
+  --font-body: "DM Sans Variable", sans-serif;
+
+  /* ── Animations ── */
+  --animate-fade-up: fade-up 0.6s ease-out forwards;
+}
+
+:root {
+  --color-obsidian: #070d0a;
+}
+
+/* ── Sidebar Active Tab Inverted Curved Cut-outs ── */
+.sidebar-curve-top {
+  position: absolute;
+  right: 0;
+  top: -18px;
+  width: 18px;
+  height: 18px;
+  background: transparent;
+  border-radius: 50%;
+  box-shadow: 11px 11px 0 2px var(--color-obsidian);
+  pointer-events: none;
+  z-index: 20;
+  transition: opacity 120ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity;
+}
+
+.sidebar-curve-bottom {
+  position: absolute;
+  right: 0;
+  bottom: -18px;
+  width: 18px;
+  height: 18px;
+  background: transparent;
+  border-radius: 50%;
+  box-shadow: 11px -11px 0 2px var(--color-obsidian);
+  pointer-events: none;
+  z-index: 20;
+  transition: opacity 120ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity;
+}
+
+/* ── Keyframes ── */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Base Layer
+   ═══════════════════════════════════════════════════════════════ */
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: var(--font-body);
+    background-color: var(--color-obsidian);
+    color: var(--color-text-primary);
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: rgba(20, 184, 166, 0.35);
+    color: #F0FDFA;
+  }
+
+  /* ── Custom Scrollbar ── */
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-obsidian);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(20, 184, 166, 0.35);
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(45, 212, 191, 0.6);
+  }
+
+  /* Firefox */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(20, 184, 166, 0.35) var(--color-obsidian);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Utility Classes
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Inspector Sections inside bg-card */
+.glass-inspector-section {
+  padding: 0.75rem 0.85rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-inspector-section:hover {
+  border-color: var(--color-border-medium);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* ── Background Patterns ── */
+.bg-grid-pattern {
+  background-image:
+    linear-gradient(rgba(20, 184, 166, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 184, 166, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* ── Checkerboard Preview Surface (viñeta interior muy sutil) ── */
+.checkerboard-surface {
+  background-color: #0b0f0d;
+  background-image: url('/img/checkerboard_small.webp');
+  background-repeat: repeat;
+  /* Sombra interna: oscurece solo el borde y se aclara rápido hacia el centro */
+  box-shadow:
+    inset 0 0 16px rgba(0, 0, 0, 0.16),
+    inset 0 0 56px rgba(0, 0, 0, 0.12);
+}
+
+/* ── Radial Glow — Atmosphere ── */
+.bg-radial-emerald {
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(20, 184, 166, 0.12) 0%, transparent 60%);
+}
+
+/* ── Custom scrollbar for thumbnail grid & horizontal strips ── */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(162, 184, 173, 0.28) transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(162, 184, 173, 0.28);
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(61, 187, 154, 0.55);
+}
+
+/* The iconless edge block blinks (closed state only) to signal "menu". */
+@keyframes menu-tab-blink {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.menu-tab-blink {
+  animation: menu-tab-blink 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-tab-blink {
+    animation: none;
+  }
+}
+
+/*
+ * Mobile thumbnail strip: it is dragged with a finger swipe, so the
+ * scrollbar must neither render nor reserve its own strip of height.
+ */
+@media (max-width: 639.98px) {
+  .no-scrollbar-mobile {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar-mobile::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
+/* ── Toast Progress Bar Animation ── */
+.animate-toast-progress {
+  animation-name: toast-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes toast-progress {
+  from {
+    width: 100%;
+  }
+
+  to {
+    width: 0%;
+  }
+}
+
+/* ── Performance Optimization for Grids & Lists ── */
+.content-visibility-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 150px 150px;
+}
+
+/* ── Studio Range Slider ── */
+input[type=range].studio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 2px;
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type=range].studio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  border: 2px solid #070d0a;
+  box-shadow: 0 0 10px rgba(61, 187, 154, 0.7);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  cursor: pointer;
+}
+
+input[type=range].studio-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+  box-shadow: 0 0 14px rgba(61, 187, 154, 0.95);
+  background: #FFFFFF;
+}
+
+input[type=range].studio-slider::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  border: 2px solid #070d0a;
+  box-shadow: 0 0 10px rgba(61, 187, 154, 0.7);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  cursor: pointer;
+}
+
+input[type=range].studio-slider::-moz-range-thumb:hover {
+  transform: scale(1.2);
+  box-shadow: 0 0 14px rgba(61, 187, 154, 0.95);
+  background: #FFFFFF;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   BUTTON SYSTEM — Fill Variant Animation Layer & Transitions
+   ═══════════════════════════════════════════════════════════════ */
+.btn-fill {
+  position: relative;
+  overflow: hidden;
+  z-index: 0;
+  isolation: isolate;
+}
+
+.btn-fill .fill-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease;
+  will-change: transform;
+}
+
+.btn-fill .fill-content {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: color 0.25s ease;
+}
+
+/* Fill Directions */
+.btn-fill.dir-up .fill-layer {
+  transform: translateY(101%);
+}
+
+.btn-fill.dir-up:hover:not(:disabled) .fill-layer {
+  transform: translateY(0);
+}
+
+.btn-fill.dir-down .fill-layer {
+  transform: translateY(-101%);
+}
+
+.btn-fill.dir-down:hover:not(:disabled) .fill-layer {
+  transform: translateY(0);
+}
+
+.btn-fill.dir-left .fill-layer {
+  transform: translateX(101%);
+}
+
+.btn-fill.dir-left:hover:not(:disabled) .fill-layer {
+  transform: translateX(0);
+}
+
+.btn-fill.dir-right .fill-layer {
+  transform: translateX(-101%);
+}
+
+.btn-fill.dir-right:hover:not(:disabled) .fill-layer {
+  transform: translateX(0);
+}
+
+.btn-fill.dir-center .fill-layer {
+  transform: scale(0);
+  border-radius: 9999px;
+  transform-origin: center center;
+}
+
+.btn-fill.dir-center:hover:not(:disabled) .fill-layer {
+  transform: scale(3.5);
+}
+
+.btn-fill.dir-diagonal .fill-layer {
+  transform: translate(-101%, -101%);
+}
+
+.btn-fill.dir-diagonal:hover:not(:disabled) .fill-layer {
+  transform: translate(0, 0);
+}
+
+/* Color definitions for fill variants */
+.btn-fill.color-primary {
+  border-color: rgba(61, 187, 154, 0.35);
+  color: #3DBB9A;
+}
+
+.btn-fill.color-primary .fill-layer {
+  background-color: #3DBB9A;
+}
+
+.btn-fill.color-primary:hover:not(:disabled) .fill-content {
+  color: #0B1614;
+}
+
+.btn-fill.color-destructive {
+  border-color: rgba(199, 92, 92, 0.35);
+  color: #C75C5C;
+}
+
+.btn-fill.color-destructive .fill-layer {
+  background-color: #C75C5C;
+}
+
+.btn-fill.color-destructive:hover:not(:disabled) .fill-content {
+  color: #1A0E0E;
+}
+
+.btn-fill.color-warning {
+  border-color: rgba(201, 169, 97, 0.35);
+  color: #C9A961;
+}
+
+.btn-fill.color-warning .fill-layer {
+  background-color: #C9A961;
+}
+
+.btn-fill.color-warning:hover:not(:disabled) .fill-content {
+  color: #1A1608;
+}
+
+.btn-fill.color-info {
+  border-color: rgba(91, 146, 184, 0.35);
+  color: #5B92B8;
+}
+
+.btn-fill.color-info .fill-layer {
+  background-color: #5B92B8;
+}
+
+.btn-fill.color-info:hover:not(:disabled) .fill-content {
+  color: #0A1319;
+}
+
+.btn-fill.color-editorial {
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #F0F0F0;
+}
+
+.btn-fill.color-editorial .fill-layer {
+  background-color: #F0F0F0;
+}
+
+.btn-fill.color-editorial:hover:not(:disabled) .fill-content {
+  color: #0B1614;
+}
+
+.btn-fill.color-neutral {
+  border-color: rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.btn-fill.color-neutral .fill-layer {
+  background-color: rgba(255, 255, 255, 0.18);
+}
+
+.btn-fill.color-neutral:hover:not(:disabled) .fill-content {
+  color: #FFFFFF;
+}

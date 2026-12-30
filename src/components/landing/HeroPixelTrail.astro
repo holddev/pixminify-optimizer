@@ -1,0 +1,484 @@
+---
+interface Props {
+  heroId?: string;
+}
+
+const { heroId = "hero-section" } = Astro.props;
+---
+
+<canvas
+  id="hero-pixel-canvas"
+  data-hero-id={heroId}
+  class="absolute inset-0 w-full h-full z-0 pointer-events-none select-none"
+  aria-hidden="true"
+></canvas>
+
+<!-- Desvanecimiento suave en el borde inferior del Hero hacia la siguiente sección -->
+<div
+  class="pointer-events-none select-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-obsidian z-[1]"
+  aria-hidden="true"
+></div>
+
+<script>
+  // Paleta Salvia / Eucalipto (Cero Neón)
+  const PALETTE: readonly [number, number, number][] = [
+    [198, 209, 202], // #C6D1CA — Salvia clara
+    [134, 168, 152], // #86A898 — Eucalipto suave
+    [78, 148, 122], // #4E947A — Verde bosque medio
+    [104, 159, 146], // #689F92 — Teal mineral
+    [162, 184, 173], // #A2B8AD — Plata verdosa
+  ];
+  const PASSIVE_FILL = "rgba(162, 184, 173, 0.08)";
+
+  const FIELD_SIZE = 450;
+  const FOLLOW_SPEED = 0.085;
+  const TRAIL_LENGTH = 18;
+  const TRAIL_STEP = 2;
+  const MAX_ALPHA = 0.64;
+  const IDLE_TIMEOUT_MS = 4500;
+
+  function initHeroPixelTrail(): void {
+    const canvas = document.getElementById(
+      "hero-pixel-canvas",
+    ) as HTMLCanvasElement | null;
+    if (!canvas) return;
+
+    const heroId = canvas.dataset.heroId || "hero-section";
+    const hero = document.getElementById(heroId);
+    if (!hero) return;
+
+    const ctx = canvas.getContext("2d", { alpha: true });
+    if (!ctx) return;
+
+    // Limpieza previa en caso de re-navegación con Astro ClientRouter
+    const win = window as unknown as { __heroPixelTrailCleanup?: () => void };
+    win.__heroPixelTrailCleanup?.();
+
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    let width = 0;
+    let height = 0;
+    let heroRect = { left: 0, top: 0, width: 0, height: 0 };
+
+    // Structure-of-Arrays (cero presión de GC en el loop de 60 FPS)
+    let count = 0;
+    let baseX = new Float32Array(0);
+    let baseY = new Float32Array(0);
+    let posX = new Float32Array(0);
+    let posY = new Float32Array(0);
+    let velX = new Float32Array(0);
+    let velY = new Float32Array(0);
+    let phase = new Float32Array(0);
+    let scale = new Float32Array(0);
+
+    // Buffers temporales reutilizables para partículas activas por frame
+    let activeIndices = new Int32Array(0);
+    let activeInf = new Float32Array(0);
+    let activeTheta = new Float32Array(0);
+
+    // Buffer preasignado para la estela (máximo 18 puntos) y muestreo
+    const trailX = new Float32Array(TRAIL_LENGTH);
+    const trailY = new Float32Array(TRAIL_LENGTH);
+    let trailCount = 0;
+
+    const sampleLimit = Math.ceil(TRAIL_LENGTH / TRAIL_STEP);
+    const sampleX = new Float32Array(sampleLimit);
+    const sampleY = new Float32Array(sampleLimit);
+    const sampleFade = new Float32Array(sampleLimit);
+    const sampleRLim = new Float32Array(sampleLimit);
+    const sampleRLimSq = new Float32Array(sampleLimit);
+
+    let pointerX = 0;
+    let pointerY = 0;
+    let isPointerInside = false;
+    let lastMoveTime = -IDLE_TIMEOUT_MS - 1;
+
+    let attrX = 0;
+    let attrY = 0;
+    let attrInitialized = false;
+    let pulse = 0;
+
+    let rafId: number | null = null;
+    let isInViewport = true;
+    let isTabVisible = !document.hidden;
+    const reducedMotionQuery = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    );
+    let prefersReducedMotion = reducedMotionQuery.matches;
+
+    const startTime = performance.now();
+
+    function buildGrid(): void {
+      const spacing = width < 640 ? 36 : 26;
+      const cols = Math.ceil(width / spacing) + 1;
+      const rows = Math.ceil(height / spacing) + 1;
+      const total = (cols + 2) * (rows + 2);
+
+      count = total;
+      baseX = new Float32Array(total);
+      baseY = new Float32Array(total);
+      posX = new Float32Array(total);
+      posY = new Float32Array(total);
+      velX = new Float32Array(total);
+      velY = new Float32Array(total);
+      phase = new Float32Array(total);
+      scale = new Float32Array(total);
+
+      activeIndices = new Int32Array(total);
+      activeInf = new Float32Array(total);
+      activeTheta = new Float32Array(total);
+
+      let idx = 0;
+      for (let r = -1; r <= rows; r++) {
+        const by = r * spacing;
+        for (let c = -1; c <= cols; c++) {
+          const bx = c * spacing;
+          baseX[idx] = bx;
+          baseY[idx] = by;
+          posX[idx] = bx;
+          posY[idx] = by;
+          phase[idx] = Math.random() * Math.PI * 2;
+          scale[idx] = 0.75 + Math.random() * 0.55;
+          idx++;
+        }
+      }
+
+      if (!attrInitialized && width > 0 && height > 0) {
+        attrX = width * 0.5;
+        attrY = height * 0.5;
+        trailCount = 0;
+        attrInitialized = true;
+      }
+    }
+
+    function drawStaticPassiveFrame(): void {
+      ctx!.clearRect(0, 0, width, height);
+      ctx!.fillStyle = PASSIVE_FILL;
+      for (let i = 0; i < count; i++) {
+        ctx!.fillRect(baseX[i] - 0.65, baseY[i] - 0.65, 1.3, 1.3);
+      }
+    }
+
+    function syncSize(measuredWidth?: number, measuredHeight?: number): void {
+      const nextW = Math.max(
+        1,
+        Math.round(measuredWidth ?? (heroRect = hero!.getBoundingClientRect()).width)
+      );
+      const nextH = Math.max(
+        1,
+        Math.round(measuredHeight ?? heroRect.height)
+      );
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const pixelW = Math.round(nextW * dpr);
+      const pixelH = Math.round(nextH * dpr);
+
+      if (
+        count === 0 ||
+        canvas!.width !== pixelW ||
+        canvas!.height !== pixelH
+      ) {
+        width = nextW;
+        height = nextH;
+        if (canvas!.width !== pixelW) canvas!.width = pixelW;
+        if (canvas!.height !== pixelH) canvas!.height = pixelH;
+        ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+        buildGrid();
+
+        if (prefersReducedMotion) {
+          drawStaticPassiveFrame();
+        }
+      }
+    }
+
+    function samplePalette(ct: number, alpha: number): string {
+      const wrapped = ((ct % 1) + 1) % 1;
+      const scaled = wrapped * PALETTE.length;
+      const idx0 = Math.floor(scaled) % PALETTE.length;
+      const idx1 = (idx0 + 1) % PALETTE.length;
+      const frac = scaled - Math.floor(scaled);
+
+      const c0 = PALETTE[idx0];
+      const c1 = PALETTE[idx1];
+      const r = Math.round(c0[0] + (c1[0] - c0[0]) * frac);
+      const g = Math.round(c0[1] + (c1[1] - c0[1]) * frac);
+      const b = Math.round(c0[2] + (c1[2] - c0[2]) * frac);
+
+      return `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
+    }
+
+    function renderFrame(now: number): void {
+      rafId = null;
+      if (!isInViewport || !isTabVisible || prefersReducedMotion) return;
+
+      const t = (now - startTime) * 0.001;
+
+      // Paso B: Objetivo activo o trayectoria orbital suave tras 4.5s de inactividad
+      let targetX: number;
+      let targetY: number;
+      if (isPointerInside && now - lastMoveTime <= IDLE_TIMEOUT_MS) {
+        targetX = pointerX;
+        targetY = pointerY;
+      } else {
+        targetX = width * 0.5 + Math.cos(0.45 * t) * (width * 0.28);
+        targetY = height * 0.5 + Math.sin(0.38 * t) * (height * 0.24);
+      }
+
+      attrX += (targetX - attrX) * FOLLOW_SPEED;
+      attrY += (targetY - attrY) * FOLLOW_SPEED;
+
+      // Desplazar buffer de estela en sitio (unshift sin crear objetos)
+      const nextLen = Math.min(trailCount + 1, TRAIL_LENGTH);
+      for (let k = nextLen - 1; k > 0; k--) {
+        trailX[k] = trailX[k - 1];
+        trailY[k] = trailY[k - 1];
+      }
+      trailX[0] = attrX;
+      trailY[0] = attrY;
+      trailCount = nextLen;
+
+      const activeSize = FIELD_SIZE + 7 * Math.sin(1.1 * t) + pulse;
+      pulse = pulse > 0.05 ? pulse * 0.9 : 0;
+
+      // Precalcular puntos muestreados (de 2 en 2) + bounding box de descarte rápido
+      const hitBase = activeSize * 0.55;
+      let sCount = 0;
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+
+      for (let tIdx = 0; tIdx < trailCount; tIdx += TRAIL_STEP) {
+        const fade = 1 - tIdx / TRAIL_LENGTH;
+        const rLim = hitBase * (0.45 + 0.55 * fade);
+        const tx = trailX[tIdx];
+        const ty = trailY[tIdx];
+
+        sampleX[sCount] = tx;
+        sampleY[sCount] = ty;
+        sampleFade[sCount] = fade;
+        sampleRLim[sCount] = rLim;
+        sampleRLimSq[sCount] = rLim * rLim;
+        sCount++;
+
+        if (tx - rLim < minX) minX = tx - rLim;
+        if (tx + rLim > maxX) maxX = tx + rLim;
+        if (ty - rLim < minY) minY = ty - rLim;
+        if (ty + rLim > maxY) maxY = ty + rLim;
+      }
+
+      ctx!.clearRect(0, 0, width, height);
+
+      // Pasada 1: Física + dibujo en lote de partículas pasivas (1 solo fillStyle)
+      ctx!.fillStyle = PASSIVE_FILL;
+      let activeCount = 0;
+      const tCos = 0.6 * t;
+      const tSin = 0.5 * t;
+
+      for (let i = 0; i < count; i++) {
+        const ph = phase[i];
+        const homeX = baseX[i] + 1.8 * Math.cos(tCos + ph);
+        const homeY = baseY[i] + 1.8 * Math.sin(tSin + ph);
+
+        let influence = 0;
+
+        // Paso C: Cálculo de influencia con descarte AABB O(1)
+        if (homeX >= minX && homeX <= maxX && homeY >= minY && homeY <= maxY) {
+          for (let s = 0; s < sCount; s++) {
+            const dx = homeX - sampleX[s];
+            const dy = homeY - sampleY[s];
+            const dSq = dx * dx + dy * dy;
+            if (dSq < sampleRLimSq[s]) {
+              const d = Math.sqrt(dSq);
+              const u = 1 - d / sampleRLim[s];
+              const localInf = u * Math.sqrt(u) * sampleFade[s];
+              if (localInf > influence) {
+                influence = localInf;
+              }
+            }
+          }
+        }
+
+        // Paso D: Atracción y física de resorte amortiguado
+        let destX = homeX;
+        let destY = homeY;
+        let theta = 0;
+
+        if (influence > 0) {
+          theta = Math.atan2(homeY - attrY, homeX - attrX);
+          const pull = influence * 8;
+          destX = homeX - Math.cos(theta) * pull;
+          destY = homeY - Math.sin(theta) * pull;
+        }
+
+        const vx = (velX[i] + (destX - posX[i]) * 0.1) * 0.74;
+        const vy = (velY[i] + (destY - posY[i]) * 0.1) * 0.74;
+        velX[i] = vx;
+        velY[i] = vy;
+
+        const px = posX[i] + vx;
+        const py = posY[i] + vy;
+        posX[i] = px;
+        posY[i] = py;
+
+        if (influence > 0.05) {
+          activeIndices[activeCount] = i;
+          activeInf[activeCount] = influence;
+          activeTheta[activeCount] = theta;
+          activeCount++;
+        } else {
+          ctx!.fillRect(px - 0.65, py - 0.65, 1.3, 1.3);
+        }
+      }
+
+      // Paso E (Pasada 2): Bloques píxel activos interpolados en la paleta Salvia/Eucalipto
+      const timeShift = 0.04 * t;
+      const invTwoPi = 1 / (Math.PI * 2);
+
+      for (let a = 0; a < activeCount; a++) {
+        const idx = activeIndices[a];
+        const inf = activeInf[a];
+        const theta = activeTheta[a];
+
+        const ct = (theta + Math.PI) * invTwoPi + timeShift;
+        const alpha = Math.min(MAX_ALPHA, 0.07 + inf * 0.58);
+        const size = (2.0 + inf * 4.4) * scale[idx];
+
+        ctx!.fillStyle = samplePalette(ct, alpha);
+        ctx!.fillRect(
+          posX[idx] - size * 0.5,
+          posY[idx] - size * 0.5,
+          size,
+          size,
+        );
+      }
+
+      rafId = requestAnimationFrame(renderFrame);
+    }
+
+    function updateLoopState(): void {
+      if (prefersReducedMotion) {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        drawStaticPassiveFrame();
+        return;
+      }
+
+      if (isInViewport && isTabVisible) {
+        if (rafId === null) {
+          rafId = requestAnimationFrame(renderFrame);
+        }
+      } else if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+
+    // Coordenadas relativas al Hero
+    const handleMouseMove = (e: MouseEvent) => {
+      heroRect = hero.getBoundingClientRect();
+      const lx = e.clientX - heroRect.left;
+      const ly = e.clientY - heroRect.top;
+
+      if (lx >= 0 && lx <= heroRect.width && ly >= 0 && ly <= heroRect.height) {
+        pointerX = lx;
+        pointerY = ly;
+        isPointerInside = true;
+        lastMoveTime = performance.now();
+      } else {
+        isPointerInside = false;
+      }
+    };
+
+    const handleScroll = () => {
+      heroRect = hero.getBoundingClientRect();
+    };
+
+    const handleVisibilityChange = () => {
+      isTabVisible = !document.hidden;
+      updateLoopState();
+    };
+
+    const handlePulse = () => {
+      pulse = 90;
+    };
+
+    const handleMotionPreference = (e: MediaQueryListEvent) => {
+      prefersReducedMotion = e.matches;
+      updateLoopState();
+    };
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry) {
+        syncSize(entry.contentRect.width, entry.contentRect.height);
+      } else {
+        syncSize();
+      }
+    });
+    resizeObserver.observe(hero);
+
+    const intersectionObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          isInViewport = entry.isIntersecting;
+        }
+        updateLoopState();
+      },
+      { threshold: 0.01 },
+    );
+    intersectionObserver.observe(hero);
+
+    window.addEventListener("mousemove", handleMouseMove, {
+      passive: true,
+      signal,
+    });
+    window.addEventListener("scroll", handleScroll, {
+      passive: true,
+      signal,
+    });
+    window.addEventListener("pixminify:hero-pulse", handlePulse, { signal });
+    document.addEventListener("visibilitychange", handleVisibilityChange, {
+      signal,
+    });
+    reducedMotionQuery.addEventListener("change", handleMotionPreference, {
+      signal,
+    });
+
+    const cleanup = () => {
+      controller.abort();
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      resizeObserver.disconnect();
+      intersectionObserver.disconnect();
+    };
+
+    win.__heroPixelTrailCleanup = cleanup;
+    document.addEventListener("astro:before-swap", cleanup, {
+      once: true,
+      signal,
+    });
+
+    // Defer initial geometric read to next animation frame to avoid forced reflow during hydration
+    rafId = requestAnimationFrame(() => {
+      rafId = null;
+      syncSize();
+      updateLoopState();
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initHeroPixelTrail, {
+      once: true,
+    });
+  } else {
+    initHeroPixelTrail();
+  }
+
+  document.addEventListener("astro:page-load", initHeroPixelTrail);
+</script>

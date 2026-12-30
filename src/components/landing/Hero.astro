@@ -1,0 +1,93 @@
+---
+import {
+  ZapIcon,
+  ShieldCheckIcon,
+  CheckIcon,
+  ArrowDownIcon,
+} from "@lucide/astro";
+import HeroPixelTrail from "./HeroPixelTrail.astro";
+import HeroUploadCard from "./HeroUploadCard.tsx";
+
+const highlights = [
+  {
+    icon: CheckIcon,
+    title: "Calidad HD",
+    subtitle: "Sin pérdida visible",
+  },
+  {
+    icon: ArrowDownIcon,
+    title: "Menos peso",
+    subtitle: "Hasta 95% menos",
+  },
+  {
+    icon: ZapIcon,
+    title: "Rápido",
+    subtitle: "WASM e IA local",
+  },
+];
+---
+
+<section
+  id="hero-section"
+  class="relative overflow-hidden bg-obsidian min-h-screen flex items-center py-12 sm:py-16 lg:py-20"
+>
+  <HeroPixelTrail />
+
+  <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full grid grid-cols-1 lg:grid-cols-[minmax(0,0.94fr)_minmax(0,1.06fr)] gap-10 items-center">
+    {/* Columna Izquierda: Editorial Copy + Highlights */}
+    <div class="flex flex-col justify-center gap-5 sm:gap-6">
+      {/* Badges de Privacidad y Rendimiento */}
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-obsidian/75 backdrop-blur-md border border-editorial/18 text-editorial text-xs font-mono font-medium shadow-xs">
+          <span class="size-1.5 rounded-full bg-primary animate-pulse"></span>
+          <span>Latencia 0ms</span>
+        </div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-obsidian/65 backdrop-blur-md border border-editorial/12 text-editorial/80 text-xs font-mono">
+          <ShieldCheckIcon class="size-3.5 text-primary/90" />
+          <span>100% en tu Dispositivo</span>
+        </div>
+      </div>
+
+      {/* Titular Principal Editorial */}
+      <h1 class="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl leading-[1.04] tracking-[-0.03em] text-editorial text-balance">
+        Edita y optimiza
+        <br />
+        <span class="text-primary">sin salir del navegador</span>
+      </h1>
+
+      {/* Subtítulo descriptivo */}
+      <p class="text-editorial/75 text-sm sm:text-base max-w-lg leading-relaxed">
+        Comprime hasta un{" "}
+        <strong class="font-semibold text-editorial">
+          95% sin pérdida visible
+        </strong>
+        , quita fondos con IA en{" "}
+        <strong class="font-semibold text-editorial">
+          resolución completa
+        </strong>
+        , recorta con marca de agua y genera paquetes de favicons. Sin límites
+        de peso ni subidas a servidores.
+      </p>
+
+      {/* Bloque unificado de métricas de valor */}
+      <div class="grid grid-cols-3 rounded-2xl bg-obsidian/75 backdrop-blur-md border border-editorial/12 divide-x divide-editorial/10 overflow-hidden max-w-lg shadow-[0_12px_32px_rgba(0,0,0,0.3)]">
+        {highlights.map(({ icon: Icon, title, subtitle }) => (
+          <div class="p-3 sm:p-3.5 flex flex-col items-center text-center gap-1.5 hover:bg-editorial/[0.05] transition-colors">
+            <span class="size-7 rounded-full bg-editorial/10 border border-editorial/15 text-primary flex items-center justify-center">
+              <Icon class="size-3.5" />
+            </span>
+            <span class="text-xs font-display font-bold text-editorial leading-tight">
+              {title}
+            </span>
+            <span class="text-[11px] text-editorial/60 leading-tight">
+              {subtitle}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    {/* Columna Derecha: Card Editorial con recorte SVG + Upload + Tira Horizontal de Cards */}
+    <HeroUploadCard client:load />
+  </div>
+</section>

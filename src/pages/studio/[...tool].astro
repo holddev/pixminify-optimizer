@@ -1,0 +1,28 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import StudioView from "../../components/studio/StudioView.tsx";
+
+export function getStaticPaths() {
+  return [
+    { params: { tool: undefined } },
+    { params: { tool: "compressor" } },
+    { params: { tool: "remove-bg" } },
+    { params: { tool: "batch" } },
+    { params: { tool: "crop" } },
+    { params: { tool: "favicons" } },
+  ];
+}
+---
+
+<Layout
+  title="Studio — PixMinify"
+  description="Procesa y optimiza tus imágenes en el Studio de PixMinify. Todo en tu navegador."
+  bodyClass="h-[100dvh] max-h-[100dvh] overflow-hidden"
+>
+  <div
+    transition:persist="studio-shell"
+    class="h-[100dvh] max-h-[100dvh] overflow-hidden w-full"
+  >
+    <StudioView client:only="preact" />
+  </div>
+</Layout>

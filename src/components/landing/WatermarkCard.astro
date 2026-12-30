@@ -1,0 +1,64 @@
+---
+interface Props {
+  tone?: "editorial" | "obsidian";
+  icon: any;
+  iconPosition?: "top-left" | "top-right";
+  iconSize?: "md" | "lg";
+  iconStroke?: "1.6" | "1.8";
+  class?: string;
+}
+
+const {
+  tone = "editorial",
+  icon: Icon,
+  iconPosition = "top-left",
+  iconSize = "md",
+  iconStroke = "1.8",
+  class: className = "",
+} = Astro.props;
+
+const toneClasses = {
+  editorial: "bg-editorial/90 text-on-editorial",
+  obsidian: "bg-obsidian-lighter border border-editorial/12 transition-colors",
+};
+
+const iconColorClasses = {
+  editorial: "text-obsidian",
+  obsidian: "text-primary",
+};
+
+const iconPositionClasses = {
+  "top-left": "-top-5 -left-5",
+  "top-right": "-top-5 -right-5",
+};
+
+const iconSizeClasses = {
+  md: "size-32",
+  lg: "size-36",
+};
+
+const iconStrokeClasses = {
+  "1.6": "stroke-[1.6]",
+  "1.8": "stroke-[1.8]",
+};
+---
+
+<article
+  class:list={[
+    "relative rounded-3xl overflow-hidden group",
+    toneClasses[tone],
+    className,
+  ]}
+>
+  <Icon
+    class:list={[
+      "pointer-events-none select-none absolute opacity-10 group-hover:scale-105 transition-transform duration-300",
+      iconPositionClasses[iconPosition],
+      iconSizeClasses[iconSize],
+      iconColorClasses[tone],
+      iconStrokeClasses[iconStroke],
+    ]}
+    aria-hidden="true"
+  />
+  <slot />
+</article>

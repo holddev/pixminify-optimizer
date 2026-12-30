@@ -1,0 +1,39 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+  title="404 — Página no encontrada · PixMinify"
+  description="La ruta que buscas no existe en PixMinify."
+>
+  <main class="min-h-screen flex items-center justify-center px-6 bg-obsidian text-editorial relative overflow-hidden">
+    <div class="max-w-md w-full space-y-6">
+      <p class="text-xs font-mono uppercase tracking-[0.2em] text-primary">
+        Error 404
+      </p>
+
+      <h1 class="font-display font-black text-4xl sm:text-5xl tracking-tight text-editorial leading-none">
+        Página no encontrada
+      </h1>
+
+      <p class="text-sm text-editorial/70 leading-relaxed">
+        La ruta que intentaste abrir no existe o fue movida. Puedes volver al inicio o entrar directo al Studio.
+      </p>
+
+      <div class="flex flex-wrap items-center gap-3 pt-2">
+        <a
+          href="/"
+          class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-mono font-bold hover:opacity-90 transition-opacity"
+        >
+          Volver al inicio
+        </a>
+        <a
+          href="/studio"
+          class="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-white/12 text-editorial/85 text-xs font-mono hover:bg-white/6 transition-colors"
+        >
+          Abrir Studio
+        </a>
+      </div>
+    </div>
+  </main>
+</Layout>

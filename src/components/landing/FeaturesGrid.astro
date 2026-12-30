@@ -1,0 +1,245 @@
+---
+import SectionHeading from "../ui/SectionHeading.astro";
+import WatermarkCard from "./WatermarkCard.astro";
+import {
+  ZapIcon,
+  LayersIcon,
+  ScissorsIcon,
+  ImageIcon,
+  ShieldCheckIcon,
+  WandSparklesIcon,
+} from "@lucide/astro";
+
+const codecTags = ["WebP", "AVIF", "MozJPEG", "OxiPNG", "Lanczos3"];
+const bgRemovalModes = ["IA Automática", "SlimSAM-77", "Gotero & Pincel"];
+const faviconSizes = [
+  { size: "16×16", label: "Tab" },
+  { size: "180×180", label: "Apple" },
+  { size: "512×512", label: "PWA" },
+  { size: ".ICO", label: "Multi" },
+];
+---
+
+<section id="features-section" class="relative py-20 md:py-24 bg-obsidian">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+    <SectionHeading
+      eyebrow="02 / Suite de Herramientas"
+      subtitle="Cinco módulos especializados en una misma interfaz, sin límites de tamaño ni créditos por descarga."
+    >
+      Mucho más que un <span class="text-primary">compresor de imágenes</span>
+    </SectionHeading>
+
+    {/* ── Bento Grid de 6 Cards (estructura asimétrica) ── */}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5">
+      {/* 1. Card Alta Izquierda (4 cols × 2 rows) — Compresión WebAssembly */}
+      <WatermarkCard
+        tone="editorial"
+        icon={ZapIcon}
+        iconPosition="top-right"
+        iconSize="lg"
+        class="md:col-span-2 lg:col-span-4 lg:row-span-2 p-6 sm:p-7 flex flex-col justify-between gap-6"
+      >
+        <div class="relative z-10 space-y-2">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-obsidian text-editorial text-[10px] font-mono font-semibold">
+            WASM Nativo
+          </span>
+          <h3 class="font-display font-extrabold text-2xl sm:text-[1.65rem] leading-tight tracking-tight text-obsidian pt-1">
+            Compresor Pro
+          </h3>
+        </div>
+
+        {/* Visual central: barra de reducción + chips de códecs */}
+        <div class="relative z-10 rounded-2xl bg-obsidian p-4 text-editorial space-y-3 shadow-md">
+          <div class="flex items-baseline justify-between">
+            <span class="text-xs font-mono text-editorial/60">Reducción</span>
+            <span class="font-display font-black text-3xl text-primary tracking-tight">
+              -95%
+            </span>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex justify-between text-[10px] font-mono text-editorial/65">
+              <span>Original PNG</span>
+              <span>4.2 MB</span>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-editorial/15 overflow-hidden">
+              <div class="h-full w-full rounded-full bg-editorial/40"></div>
+            </div>
+
+            <div class="flex justify-between text-[10px] font-mono text-primary pt-1">
+              <span>WebP / AVIF</span>
+              <span>240 KB</span>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-editorial/15 overflow-hidden">
+              <div class="h-full w-[8%] rounded-full bg-primary"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1 pt-1">
+            {codecTags.map((tag) => (
+              <span class="px-2 py-0.5 rounded-md bg-editorial/10 text-[10px] font-mono text-editorial/85">
+                {tag}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <p class="relative z-10 text-obsidian/80 text-sm leading-relaxed">
+          Comprime, redimensiona con Lanczos3 y cuantiza paletas con ImageQuant
+          comparando píxel a píxel en vivo.
+        </p>
+      </WatermarkCard>
+
+      {/* 2. Card Ancha Superior Derecha (8 cols × 1 row) — Quitar Fondo con IA */}
+      <WatermarkCard
+        tone="obsidian"
+        icon={WandSparklesIcon}
+        iconPosition="top-left"
+        iconSize="lg"
+        class="md:col-span-2 lg:col-span-8 p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6"
+      >
+        <div class="relative z-10 space-y-3 flex-1 min-w-0">
+          <h3 class="font-display font-bold text-xl sm:text-2xl text-editorial tracking-tight">
+            Quitar Fondo en Resolución Completa
+          </h3>
+          <p class="text-editorial/70 text-sm leading-relaxed max-w-md">
+            Combina IA automática, selector de objetos SlimSAM-77 con refinado
+            de cabello, gotero y pinceles sobre una misma máscara editable con
+            deshacer/rehacer.
+          </p>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            {bgRemovalModes.map((mode) => (
+              <span class="px-2.5 py-1 rounded-full bg-editorial/[0.07] border border-editorial/12 text-[11px] font-mono text-editorial/80">
+                {mode}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* Visual derecho: lienzo alpha con recorte real */}
+        <div class="relative z-10 w-full sm:w-44 h-36 shrink-0 rounded-2xl border border-editorial/15 overflow-hidden flex items-center justify-center checkerboard-surface">
+          <img
+            src="/img/red_sneaker.webp"
+            alt="Zapatilla roja sin fondo sobre transparencia"
+            loading="lazy"
+            decoding="async"
+            class="relative z-10 w-full h-full object-contain p-2.5 drop-shadow-[0_12px_20px_rgba(0,0,0,0.55)] group-hover:scale-105 group-hover:-rotate-2 transition-transform duration-300"
+          />
+          <span class="pointer-events-none absolute bottom-1.5 right-1.5 z-20 px-1.5 py-0.5 rounded bg-obsidian/80 backdrop-blur-sm border border-primary/30 font-mono text-[9px] font-bold text-primary tracking-wider">
+            PNG FULL-RES
+          </span>
+        </div>
+      </WatermarkCard>
+
+      {/* 3. Card Central Izquierda (4 cols × 1 row) — Proceso por Lotes */}
+      <WatermarkCard
+        tone="editorial"
+        icon={LayersIcon}
+        iconPosition="top-left"
+        iconSize="md"
+        class="lg:col-span-4 p-6 flex flex-col justify-between gap-6"
+      >
+        <div class="relative z-10 flex justify-end">
+          <span class="px-2.5 py-1 rounded-full bg-obsidian text-primary text-[10px] font-mono font-bold">
+            ZIP STREAM
+          </span>
+        </div>
+
+        <div class="relative z-10 space-y-1.5">
+          <h3 class="font-display font-extrabold text-lg text-obsidian tracking-tight">
+            Lotes sin Límite de 5 MB
+          </h3>
+          <p class="text-obsidian/75 text-xs sm:text-sm leading-relaxed">
+            Procesa cientos de fotos pesadas en paralelo, aplica buscar y
+            reemplazar en nombres y descarga todo en un ZIP.
+          </p>
+        </div>
+      </WatermarkCard>
+
+      {/* 4. Card Central Derecha (4 cols × 1 row) — Recorte y Marca de Agua */}
+      <WatermarkCard
+        tone="editorial"
+        icon={ScissorsIcon}
+        iconPosition="top-left"
+        iconSize="md"
+        class="lg:col-span-4 p-6 flex flex-col justify-between gap-6"
+      >
+        <div class="relative z-10 flex justify-end">
+          <span class="px-2.5 py-1 rounded-full bg-obsidian/12 border border-obsidian/15 text-[10px] font-mono font-semibold text-obsidian/85">
+            9 PROPORCIONES
+          </span>
+        </div>
+
+        <div class="relative z-10 space-y-1.5">
+          <h3 class="font-display font-extrabold text-lg text-obsidian tracking-tight">
+            Recorte y Marca de Agua
+          </h3>
+          <p class="text-obsidian/75 text-xs sm:text-sm leading-relaxed">
+            Presets para redes y web, enderezado fino de ±45°, volteo y marca de
+            agua con tu logo, texto o patrón en mosaico.
+          </p>
+        </div>
+      </WatermarkCard>
+
+      {/* 5. Card Ancha Inferior Izquierda (8 cols × 1 row) — Paquete de Favicons & PWA */}
+      <WatermarkCard
+        tone="obsidian"
+        icon={ImageIcon}
+        iconPosition="top-left"
+        iconSize="lg"
+        class="md:col-span-2 lg:col-span-8 p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6"
+      >
+        <div class="relative z-10 space-y-2.5 flex-1 min-w-0">
+          <h3 class="font-display font-bold text-xl sm:text-2xl text-editorial tracking-tight">
+            Paquete de Favicons & PWA
+          </h3>
+          <p class="text-editorial/70 text-sm leading-relaxed max-w-md">
+            Genera <code class="font-mono text-editorial/90">favicon.ico</code>,
+            iconos Apple/Android,{" "}
+            <code class="font-mono text-editorial/90">site.webmanifest</code> y
+            snippets para HTML, Astro, Next y Vite con simulador en vivo.
+          </p>
+        </div>
+
+        {/* Visual derecho: matriz compacta de tamaños */}
+        <div class="relative z-10 grid grid-cols-2 gap-2 shrink-0 w-full sm:w-44">
+          {faviconSizes.map((item) => (
+            <div class="rounded-xl bg-obsidian border border-editorial/10 px-3 py-2 text-center">
+              <span class="block font-mono text-xs font-bold text-primary">
+                {item.size}
+              </span>
+              <span class="block font-mono text-[10px] text-editorial/55">
+                {item.label}
+              </span>
+            </div>
+          ))}
+        </div>
+      </WatermarkCard>
+
+      {/* 6. Card Inferior Derecha (4 cols × 1 row) — Privacidad 100% Local */}
+      <WatermarkCard
+        tone="editorial"
+        icon={ShieldCheckIcon}
+        iconPosition="top-left"
+        iconSize="md"
+        class="md:col-span-2 lg:col-span-4 p-6 flex flex-col justify-between gap-6"
+      >
+        <div class="relative z-10 flex justify-end">
+          <span class="px-2.5 py-1 rounded-full bg-obsidian text-primary text-[10px] font-mono font-semibold">
+            0 BYTES ENVIADOS
+          </span>
+        </div>
+
+        <div class="relative z-10 space-y-1.5">
+          <h3 class="font-display font-extrabold text-lg text-obsidian tracking-tight">
+            Privacidad Absoluta
+          </h3>
+          <p class="text-obsidian/75 text-xs sm:text-sm leading-relaxed">
+            Sin cuentas, sin servidores ni límites de peso. Todo se procesa
+            directo en tu equipo.
+          </p>
+        </div>
+      </WatermarkCard>
+    </div>
+  </div>
+</section>
