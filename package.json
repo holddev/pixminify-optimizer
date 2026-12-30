@@ -40,7 +40,6 @@
     "wouter-preact": "^3.13.0"
   },
   "devDependencies": {
-    "@squoosh-kit/vite-plugin": "^0.2.7",
     "@types/node": "^26.2.0"
   }
 }

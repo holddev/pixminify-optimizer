@@ -2,12 +2,9 @@
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import preact from '@astrojs/preact';
-import squooshVitePlugin from '@squoosh-kit/vite-plugin';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-
-const squooshKitRoot = path.resolve('node_modules/@squoosh-kit');
 
 // pnpm hoists imgly's onnxruntime-web (1.21) to the root node_modules, while
 // @huggingface/transformers requires its own 1.31 build. Resolve the ORT
@@ -57,14 +54,31 @@ function transformersOnnxResolver() {
   };
 }
 
+// Both @imgly/background-removal (staticimgly.com) and @huggingface/transformers
+// (jsDelivr) fetch their ONNX Runtime WASM binaries from CDN at runtime.
+// Prevent Vite/Rolldown from emitting the unused ~25+ MB fallback WASM assets
+// into dist/_astro/, which would exceed Cloudflare Pages' 25 MiB per-file limit.
+function excludeUnusedOrtWasm() {
+  return {
+    name: 'exclude-unused-ort-wasm',
+    generateBundle(_options, bundle) {
+      for (const fileName of Object.keys(bundle)) {
+        if (/ort-wasm-simd-threaded\..+\.wasm$/.test(fileName)) {
+          delete bundle[fileName];
+        }
+      }
+    },
+  };
+}
+
 // https://astro.build/config
 export default defineConfig({
   site: 'https://pixminify.pages.dev',
   vite: {
     plugins: [
       transformersOnnxResolver(),
+      excludeUnusedOrtWasm(),
       tailwindcss(),
-      squooshVitePlugin(squooshKitRoot),
     ],
     resolve: {
       conditions: [
@@ -79,12 +93,13 @@ export default defineConfig({
         'Cross-Origin-Opener-Policy': 'same-origin',
         'Cross-Origin-Embedder-Policy': 'require-corp',
       },
-      fs: {
-        allow: ['.', squooshKitRoot],
-      },
     },
     worker: {
       format: 'es',
+      plugins: () => [
+        transformersOnnxResolver(),
+        excludeUnusedOrtWasm(),
+      ],
     },
     optimizeDeps: {
       exclude: [
